@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rodoeste Express: Aventura na Madeira 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+            background-color: #1a1025;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .rodoeste-badge {
+            background: linear-gradient(135deg, #f3ebd3 0%, #e5d8b0 100%);
+            border-bottom: 6px solid #7d1924;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+        .btn-retro {
+            background: linear-gradient(180deg, #961e2b 0%, #68111b 100%);
+            border: 3px solid #f3ebd3;
+            color: #f3ebd3;
+            box-shadow: 0 6px 0 #3e080e, 0 10px 20px rgba(0,0,0,0.5);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-retro:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #3e080e, 0 5px 10px rgba(0,0,0,0.5);
+        }
+        .control-pad {
+            background: rgba(243, 235, 211, 0.2);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(243, 235, 211, 0.5);
+            transition: background 0.1s, transform 0.1s;
+        }
+        .control-pad:active {
+            background: rgba(150, 30, 43, 0.65);
+            transform: scale(0.94);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-slow {
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+<div id="game-container">
+    <!-- Canvas 3D será inserido aqui pelo Three.js -->
+
+    <!-- HUD Superior (Durante o jogo) -->
+    <div id="hud" class="hidden absolute top-0 left-0 w-full p-3 sm:p-5 flex justify-between items-start pointer-events-none z-10">
+        <!-- Placa de Destino / Distância -->
+        <div class="rodoeste-badge rounded-xl px-4 py-2 text-stone-900 flex flex-col">
+            <div class="flex items-center gap-2">
+                <span class="bg-[#7d1924] text-[#f3ebd3] text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">Carreira 80</span>
+                <span class="text-xs sm:text-sm font-extrabold text-[#7d1924]">FUNCHAL ➔ PORTO MONIZ</span>
+            </div>
+            <div class="flex items-baseline gap-4 mt-1">
+                <div>
+                    <span class="text-[10px] uppercase text-stone-600 font-bold block">Distância</span>
+                    <span id="hud-distance" class="text-xl sm:text-2xl font-black text-stone-900">0 m</span>
+                </div>
+                <div class="border-l border-stone-400 pl-3">
+                    <span class="text-[10px] uppercase text-stone-600 font-bold block">Velocidade</span>
+                    <span id="hud-speed" class="text-lg sm:text-xl font-extrabold text-[#7d1924]">60 km/h</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bananas & Buzina -->
+        <div class="flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="rodoeste-badge rounded-xl px-4 py-2 flex items-center gap-2">
+                <span class="text-2xl">🍌</span>
+                <div>
+                    <span class="text-[10px] uppercase text-stone-600 font-bold block">Bananas</span>
+                    <span id="hud-bananas" class="text-xl sm:text-2xl font-black text-stone-900">0</span>
+                </div>
+            </div>
+            <button id="btn-horn" title="Buzinar (Espaço)" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-900 font-black text-xs sm:text-sm px-3 py-2 rounded-xl border-2 border-stone-900 shadow-lg flex items-center gap-1.5 cursor-pointer">
+                <span>📯</span> <span>BUZINAR</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Notificação flutuante de bónus ou susto -->
+    <div id="toast-msg" class="hidden absolute top-24 left-1/2 -translate-x-1/2 bg-stone-900/85 text-[#f3ebd3] border-2 border-amber-400 px-4 py-1.5 rounded-full text-sm sm:text-base font-extrabold shadow-xl pointer-events-none z-20 transition-opacity duration-300">
+        +100 Bananas da Madeira!
+    </div>
+
+    <!-- Controlos Táteis para Telemóvel / Tablet -->
+    <div id="mobile-controls" class="hidden absolute bottom-5 left-0 w-full px-5 flex justify-between items-center z-10 pointer-events-none">
+        <button id="btn-left" class="control-pad pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-[#f3ebd3] shadow-2xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+        </button>
+        <div class="text-[#f3ebd3]/70 text-xs font-bold uppercase tracking-widest bg-black/30 px-3 py-1 rounded-full hidden sm:block">
+            Setas ◀ ▶ ou A / D
+        </div>
+        <button id="btn-right" class="control-pad pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-[#f3ebd3] shadow-2xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Ecrã Inicial (Start Overlay) -->
+    <div id="start-screen" class="absolute inset-0 bg-gradient-to-b from-[#1e1035]/80 via-[#3b1845]/75 to-[#12091c]/90 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="max-w-lg w-full bg-[#f3ebd3] rounded-3xl overflow-hidden shadow-2xl border-4 border-[#7d1924]">
+            <!-- Faixa decorativa estilo Rodoeste -->
+            <div class="bg-[#7d1924] py-2 px-6 flex justify-between items-center text-[#f3ebd3] text-xs font-extrabold tracking-widest uppercase">
+                <span>Ilha da Madeira • Portugal</span>
+                <span>Linha Clássica</span>
+            </div>
+            
+            <div class="p-6 sm:p-8 text-center">
+                <h1 class="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight leading-none">
+                    RODOESTE <span class="text-[#7d1924]">EXPRESS</span>
+                </h1>
+                <p class="text-stone-600 font-bold text-sm sm:text-base mt-2">
+                    Conduz o clássico autocarro bege e bordô pelas curvas da costa madeirense ao entardecer!
+                </p>
+
+                <!-- Legenda de Obstáculos e Bónus -->
+                <div class="grid grid-cols-2 gap-2.5 my-6 text-left text-xs sm:text-sm">
+                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
+                        <span class="text-2xl">🐄</span>
+                        <div>
+                            <strong class="block text-stone-900">Vacas Soltas</strong>
+                            <span class="text-stone-600 text-xs">Diretas do Paul da Serra</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
+                        <span class="text-2xl">🪨</span>
+                        <div>
+                            <strong class="block text-stone-900">Derrocadas</strong>
+                            <span class="text-stone-600 text-xs">Pedras na estrada!</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
+                        <span class="text-2xl">🛷</span>
+                        <div>
+                            <strong class="block text-stone-900">Carrinhos Cesto</strong>
+                            <span class="text-stone-600 text-xs">Fugiram do Monte!</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
+                        <span class="text-2xl">📸</span>
+                        <div>
+                            <strong class="block text-stone-900">Turistas</strong>
+                            <span class="text-stone-600 text-xs">A tirar selfies à vista</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-100 border border-amber-400 rounded-xl p-2.5 mb-6 text-xs sm:text-sm text-amber-950 font-semibold">
+                    🍌 Apanha <strong>Bananas da Madeira</strong> para ganhar pontos extra! Usa <strong>Setas / A-D</strong> ou toca nos lados do ecrã.
+                </div>
+
+                <button id="btn-start" class="btn-retro animate-pulse-slow w-full py-4 rounded-2xl text-xl sm:text-2xl font-black tracking-wider uppercase cursor-pointer">
+                    🚌 ARRANCAR VIAGEM
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ecrã de Fim de Jogo (Game Over) -->
+    <div id="gameover-screen" class="hidden absolute inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 z-30">
+        <div class="max-w-md w-full bg-[#f3ebd3] rounded-3xl overflow-hidden shadow-2xl border-4 border-[#7d1924] text-center">
+            <div class="bg-[#7d1924] py-3 px-6 text-[#f3ebd3] font-black text-lg uppercase tracking-wider">
+                ⚠️ FIM DA CARREIRA!
+            </div>
+            <div class="p-6 sm:p-8">
+                <p id="crash-reason" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-6">
+                    Bateu numa vaca no meio da estrada!
+                </p>
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-white rounded-2xl p-4 border-2 border-stone-300">
+                        <span class="text-xs font-bold uppercase text-stone-500 block">Distância</span>
+                        <span id="final-distance" class="text-2xl font-black text-stone-900">0 m</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border-2 border-stone-300">
+                        <span class="text-xs font-bold uppercase text-stone-500 block">Bananas</span>
+                        <span id="final-bananas" class="text-2xl font-black text-amber-600">0 🍌</span>
+                    </div>
+                </div>
+
+                <div class="bg-stone-900 text-[#f3ebd3] rounded-2xl p-3 mb-6">
+                    <span class="text-xs uppercase tracking-widest text-stone-400 block">Pontuação Total</span>
+                    <span id="final-score" class="text-3xl font-black text-amber-400">0 PTS</span>
+                </div>
+
+                <button id="btn-restart" class="btn-retro w-full py-4 rounded-2xl text-lg sm:text-xl font-black tracking-wider uppercase cursor-pointer">
+                    🔄 NOVA VIAGEM
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * RODOESTE EXPRESS: AVENTURA NA MADEIRA 3D
+ * Jogo Endless Driving em Three.js com o clássico autocarro da Rodoeste.
+ */
+
+// --- SISTEMA DE ÁUDIO SINTETIZADO (Web Audio API - sem ficheiros externos) ---
+class SoundFX {
+    constructor() {
+        this.ctx = null;
+        this.engineOsc = null;
+        this.engineGain = null;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    startEngine() {
+        this.init();
+        if (this.engineOsc) return;
+        this.engineOsc = this.ctx.createOscillator();
+        this.engineGain = this.ctx.createGain();
+        
+        // Som grave de motor diesel antigo
+        this.engineOsc.type = 'sawtooth';
+        this.engineOsc.frequency.setValueAtTime(48, this.ctx.currentTime);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(140, this.ctx.currentTime);
+
+        this.engineGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+
+        this.engineOsc.connect(filter);
+        filter.connect(this.engineGain);
+        this.engineGain.connect(this.ctx.destination);
+        this.engineOsc.start();
+    }
+
+    updateEnginePitch(speedRatio) {
+        if (this.engineOsc && this.ctx) {
+            const targetFreq = 45 + speedRatio * 42;
+            this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.1);
+        }
+    }
+
+    stopEngine() {
+        if (this.engineOsc) {
+            try { this.engineOsc.stop(); } catch (e) {}
+            this.engineOsc.disconnect();
+            this.engineOsc = null;
+        }
+    }
+
+    playHorn() {
+        this.init();
+        const now = this.ctx.currentTime;
+        // Buzina dupla clássica de autocarro (Fóón-Fóón!)
+        [0, 0.22].forEach((offset, idx) => {
+            const duration = idx === 0 ? 0.16 : 0.35;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(220, now + offset);
+            osc2.frequency.setValueAtTime(277.18, now + offset); // Terça maior
+
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.linearRampToValueAtTime(0.16, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + duration);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc1.start(now + offset);
+            osc2.start(now + offset);
+            osc1.stop(now + offset + duration);
+            osc2.stop(now + offset + duration);
+        });
+    }
+
+    playLaneSwitch() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.09);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+    }
+
+    playBanana() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(587.33, now); // D5
+        osc.frequency.setValueAtTime(880, now + 0.07); // A5
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+    }
+
+    playCrash() {
+        this.init();
+        this.stopEngine();
+        const now = this.ctx.currentTime;
+        // Ruído branco de impacto + grave
+        const bufferSize = this.ctx.sampleRate * 0.5;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(450, now);
+        filter.frequency.exponentialRampToValueAtTime(60, now + 0.5);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+}
+
+const sfx = new SoundFX();
+
+// --- VARIÁVEIS GLOBAIS DO JOGO ---
+let scene, camera, renderer;
+let busGroup, busBodyGroup, wheels = [];
+let roadSegments = [], envSegments = [], laneLines = [];
+let obstacles = [], collectibles = [];
+let oceanMesh;
+
+const LANE_WIDTH = 3.2;
+const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
+let currentLane = 1; // 0 = Esquerda (Escarpa), 1 = Centro, 2 = Direita (Mar)
+let targetX = 0;
+
+let isPlaying = false;
+let gameSpeed = 28; // unidades por segundo
+const BASE_SPEED = 28;
+const MAX_SPEED = 68;
+let distance = 0;
+let bananasCount = 0;
+let spawnTimer = 0;
+let clock = new THREE.Clock();
+
+// Cores características do autocarro Rodoeste (baseadas na fotografia)
+const COLORS = {
+    cream: 0xf0e6c8,       // Bege clássico da carroçaria
+    creamDark: 0xd9cca8,   // Sombra bege
+    burgundy: 0x7a1622,    // Vermelho bordô / vinho das riscas
+    roofSilver: 0xc8ccd0,  // Tejadilho cinza claro
+    windowGlass: 0x222933, // Vidros escuros
+    bumperBlack: 0x1a1a1d, // Para-choques preto
+    chevronRed: 0xd92b2b,  // Refletor traseiro vermelho
+    chevronOrange: 0xf5821f // Refletor traseiro laranja
+};
+
+// --- INICIALIZAÇÃO DA CENA 3D ---
+function initThree() {
+    const container = document.getElementById('game-container');
+    scene = new THREE.Scene();
+
+    // Céu crepuscular inspirado na foto (roxo/dourado ao entardecer)
+    scene.background = new THREE.Color(0x2d1b46);
+    scene.fog = new THREE.FogExp2(0x3a2054, 0.0085);
+
+    // Câmara posicionada atrás e ligeiramente acima do autocarro
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 220);
+    camera.position.set(0, 5.4, 11.5);
+    camera.lookAt(0, 2.0, -12);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.insertBefore(renderer.domElement, container.firstChild);
+
+    setupLights();
+    createSkyBackdrop();
+    createRodoesteBus();
+    createRoadAndEnvironment();
+
+    window.addEventListener('resize', onWindowResize);
+}
+
+function setupLights() {
+    // Luz ambiente crepuscular suave
+    const hemiLight = new THREE.HemisphereLight(0xffb88c, 0x2b2440, 0.95);
+    hemiLight.position.set(0, 50, 0);
+    scene.add(hemiLight);
+
+    // Luz direcional do pôr-do-sol sobre o Atlântico
+    const dirLight = new THREE.DirectionalLight(0xffcf96, 1.15);
+    dirLight.position.set(35, 28, -20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 100;
+    const d = 22;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+}
+
+function createSkyBackdrop() {
+    // Sol poente no horizonte do mar (à direita)
+    const sunGeo = new THREE.CircleGeometry(18, 32);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xff9e6d, fog: false });
+    const sun = new THREE.Mesh(sunGeo, sunMat);
+    sun.position.set(45, 14, -140);
+    sun.rotation.y = -0.3;
+    scene.add(sun);
+
+    // Oceano Atlântico infinito do lado direito
+    const oceanGeo = new THREE.PlaneGeometry(300, 400);
+    const oceanMat = new THREE.MeshStandardMaterial({
+        color: 0x163859,
+        roughness: 0.25,
+        metalness: 0.65
+    });
+    oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.set(145, -14, -100);
+    scene.add(oceanMesh);
+}
+
+// --- TEXTURAS PROCEDURAIS DO AUTOCARRO RODOESTE ---
+function createBusSideTexture() {
+    // Cria a pintura lateral idêntica à fotografia: fundo bege, janelas segmentadas,
+    // e as duas riscas cor de vinho (bordô) que fazem um degrau/onda para cima a meio!
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    // 1. Fundo Bege Clássico
+    ctx.fillStyle = '#f0e6c8';
+    ctx.fillRect(0, 0, 1024, 256);
+
+    // Friso superior cinza do tejadilho
+    ctx.fillStyle = '#c8ccd0';
+    ctx.fillRect(0, 0, 1024, 14);
+
+    // 2. Janelas laterais segmentadas (7 grandes janelas com postigos superiores)
+    const winStartX = 45;
+    const winWidth = 122;
+    const winGap = 12;
+    const winTop = 24;
+    const winHeight = 92;
+
+    for (let i = 0; i < 7; i++) {
+        const x = winStartX + i * (winWidth + winGap);
+        // Moldura preta exterior
+        ctx.fillStyle = '#1f242b';
+        ctx.fillRect(x, winTop, winWidth, winHeight);
+
+        // Vidro escuro azulado/acinzentado
+        ctx.fillStyle = '#2d3745';
+        ctx.fillRect(x + 3, winTop + 3, winWidth - 6, winHeight - 6);
+
+        // Reflexo suave no vidro
+        ctx.fillStyle = 'rgba(255, 235, 210, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(x + 6, winTop + 6);
+        ctx.lineTo(x + 45, winTop + 6);
+        ctx.lineTo(x + 20, winTop + winHeight - 6);
+        ctx.lineTo(x + 6, winTop + winHeight - 6);
+        ctx.fill();
+
+        // Barra horizontal do postigo superior (janela de correr em cima)
+        ctx.fillStyle = '#a8aeb5';
+        ctx.fillRect(x + 2, winTop + 26, winWidth - 4, 4);
+        // Divisória vertical no postigo
+        ctx.fillRect(x + winWidth / 2 - 1, winTop + 2, 3, 26);
+    }
+
+    // 3. As duas icónicas riscas bordô (vinho) com o degrau a meio!
+    // No lado esquerdo (frente do autocarro), as riscas vão mais baixas, sobem a meio sobre o eixo e seguem até à traseira.
+    ctx.strokeStyle = '#7a1622';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'butt';
+
+    // Risca Superior Bordô
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.moveTo(0, 178);
+    ctx.lineTo(360, 178);
+    ctx.lineTo(430, 142); // Subida diagonal característica
+    ctx.lineTo(1024, 142);
+    ctx.stroke();
+
+    // Risca Inferior Bordô
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.moveTo(0, 212);
+    ctx.lineTo(350, 212);
+    ctx.lineTo(425, 174); // Subida paralela
+    ctx.lineTo(1024, 174);
+    ctx.stroke();
+
+    // Saias inferiores em bordô na parte traseira e dianteira (como na foto)
+    ctx.fillStyle = '#7a1622';
+    ctx.fillRect(0, 234, 210, 22);
+    ctx.fillRect(460, 234, 564, 22);
+
+    // Linhas subtis das tampas de bagageira
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = 2;
+    [230, 460, 620, 780].forEach(lx => {
+        ctx.beginPath();
+        ctx.moveTo(lx, 185);
+        ctx.lineTo(lx, 250);
+        ctx.stroke();
+    });
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function createBusRearTexture() {
+    // Traseira fiel à foto: janela traseira dupla, riscas horizontais bordô,
+    // logotipo Rodoeste e para-choques com faixas diagonais vermelhas e laranjas!
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    // Fundo Bege
+    ctx.fillStyle = '#f0e6c8';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Tejadilho
+    ctx.fillStyle = '#c8ccd0';
+    ctx.fillRect(0, 0, 512, 24);
+
+    // Janela traseira dupla
+    ctx.fillStyle = '#1f242b';
+    ctx.fillRect(44, 42, 424, 185);
+    ctx.fillStyle = '#28313d';
+    ctx.fillRect(52, 50, 200, 169);
+    ctx.fillRect(260, 50, 200, 169);
+
+    // Encostos dos bancos visíveis pelo vidro traseiro (detalhe da foto!)
+    ctx.fillStyle = '#7a6f5d';
+    [85, 145, 205, 295, 355, 415].forEach(bx => {
+        ctx.beginPath();
+        ctx.roundRect(bx - 18, 135, 36, 75, 10);
+        ctx.fill();
+    });
+
+    // Riscas horizontais traseiras bordô
+    ctx.fillStyle = '#7a1622';
+    ctx.fillRect(0, 282, 512, 34); // Risca superior larga
+    ctx.fillRect(0, 346, 512, 48); // Risca inferior larga
+
+    // Texto "Rodoeste" em cursivo/itálico na faixa superior
+    ctx.fillStyle = '#f0e6c8';
+    ctx.font = 'italic bold 24px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Rodoeste', 385, 307);
+
+    // Autocolante branco de velocidade "80" à esquerda
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(54, 258, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#cc0000';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('80', 54, 264);
+
+    // Para-choques traseiro preto com refletores diagonais vermelho/laranja
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 412, 512, 100);
+
+    // Farolins traseiros nos cantos
+    ctx.fillStyle = '#d92b2b';
+    ctx.fillRect(22, 425, 48, 26);
+    ctx.fillRect(442, 425, 48, 26);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(22, 425, 16, 26);
+    ctx.fillRect(474, 425, 16, 26);
+
+    // Faixa refletora central vermelha e laranja diagonal (como na foto!)
+    const stripeX = 110;
+    const stripeW = 292;
+    const stripeY = 448;
+    const stripeH = 34;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(stripeX, stripeY, stripeW, stripeH);
+    ctx.clip();
+
+    ctx.fillStyle = '#f5821f';
+    ctx.fillRect(stripeX, stripeY, stripeW, stripeH);
+    ctx.fillStyle = '#d92b2b';
+    for (let sx = stripeX - 40; sx < stripeX + stripeW + 40; sx += 44) {
+        ctx.beginPath();
+        ctx.moveTo(sx, stripeY + stripeH);
+        ctx.lineTo(sx + 22, stripeY + stripeH);
+        ctx.lineTo(sx + 42, stripeY);
+        ctx.lineTo(sx + 20, stripeY);
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function createBusFrontTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#f0e6c8';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Tejadilho
+    ctx.fillStyle = '#c8ccd0';
+    ctx.fillRect(0, 0, 512, 24);
+
+    // Letreiro de destino luminoso
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(70, 32, 372, 38);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('RIBEIRA BRAVA - FUNCHAL', 256, 57);
+
+    // Para-brisas duplo
+    ctx.fillStyle = '#1f242b';
+    ctx.fillRect(36, 80, 440, 175);
+    ctx.fillStyle = '#2d3745';
+    ctx.fillRect(44, 88, 206, 159);
+    ctx.fillRect(262, 88, 206, 159);
+
+    // Riscas bordô frontais
+    ctx.fillStyle = '#7a1622';
+    ctx.fillRect(0, 330, 512, 28);
+    ctx.fillRect(0, 380, 512, 36);
+
+    // Grelha frontal e faróis
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(156, 345, 200, 62);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 425, 512, 87);
+
+    // Faróis redondos clássicos
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(68, 385, 24, 0, Math.PI * 2);
+    ctx.arc(444, 385, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    return new THREE.CanvasTexture(canvas);
+}
+
+// --- CONSTRUÇÃO DO MODELO 3D LOW POLY DO AUTOCARRO RODOESTE ---
+function createRodoesteBus() {
+    busGroup = new THREE.Group();
+    busBodyGroup = new THREE.Group();
+    busGroup.add(busBodyGroup);
+
+    const width = 2.45;
+    const height = 2.65;
+    const length = 8.4;
+
+    const sideTex = createBusSideTexture();
+    // Espelhar textura para o lado esquerdo para que o degrau fique na mesma posição longitudinal
+    const leftSideTex = sideTex.clone();
+    leftSideTex.needsUpdate = true;
+    leftSideTex.repeat.set(-1, 1);
+    leftSideTex.offset.set(1, 0);
+
+    const rearTex = createBusRearTexture();
+    const frontTex = createBusFrontTexture();
+
+    const roofMat = new THREE.MeshStandardMaterial({ color: COLORS.roofSilver, roughness: 0.5 });
+    const bottomMat = new THREE.MeshStandardMaterial({ color: 0x1e1e22, roughness: 0.8 });
+    const rightMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.45 });
+    const leftMat = new THREE.MeshStandardMaterial({ map: leftSideTex, roughness: 0.45 });
+    const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.45 });
+    const rearMat = new THREE.MeshStandardMaterial({ map: rearTex, roughness: 0.45 });
+
+    // Ordem dos materiais no BoxGeometry: [+X (direita), -X (esquerda), +Y (topo), -Y (base), +Z (traseira), -Z (frente)]
+    const materials = [rightMat, leftMat, roofMat, bottomMat, rearMat, frontMat];
+
+    const bodyGeo = new THREE.BoxGeometry(width, height, length);
+    const bodyMesh = new THREE.Mesh(bodyGeo, materials);
+    bodyMesh.position.y = height / 2 + 0.55;
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    busBodyGroup.add(bodyMesh);
+
+    // Detalhes 3D no tejadilho (respiradouros / claraboias e bagageiro superior)
+    const ventGeo = new THREE.BoxGeometry(1.1, 0.14, 0.9);
+    const ventMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.6 });
+    [-2.2, 1.8].forEach(zPos => {
+        const vent = new THREE.Mesh(ventGeo, ventMat);
+        vent.position.set(0, height + 0.6, zPos);
+        vent.castShadow = true;
+        busBodyGroup.add(vent);
+    });
+
+    // Espelhos retrovisores salientes típicos de autocarro
+    const mirrorArmGeo = new THREE.BoxGeometry(0.35, 0.06, 0.06);
+    const mirrorHeadGeo = new THREE.BoxGeometry(0.12, 0.38, 0.18);
+    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 });
+
+    [-1, 1].forEach(side => {
+        const arm = new THREE.Mesh(mirrorArmGeo, mirrorMat);
+        arm.position.set(side * (width / 2 + 0.14), 2.35, -length / 2 + 0.25);
+        busBodyGroup.add(arm);
+
+        const head = new THREE.Mesh(mirrorHeadGeo, mirrorMat);
+        head.position.set(side * (width / 2 + 0.28), 2.22, -length / 2 + 0.25);
+        busBodyGroup.add(head);
+    });
+
+    // Feixes de luz dos faróis dianteiros na estrada
+    const headlightBeamGeo = new THREE.ConeGeometry(1.6, 9, 16, 1, true);
+    const headlightBeamMat = new THREE.MeshBasicMaterial({
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.11,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    [-0.85, 0.85].forEach(xOff => {
+        const beam = new THREE.Mesh(headlightBeamGeo, headlightBeamMat);
+        beam.rotation.x = Math.PI / 2 - 0.12;
+        beam.position.set(xOff, 0.85, -length / 2 - 4.2);
+        busBodyGroup.add(beam);
+    });
+
+    // 4 Rodas Low-Poly com jantes prateadas
+    wheels = [];
+    const wheelPositions = [
+        { x: -1.12, y: 0.52, z: -2.55 }, // Frente Esquerda
+        { x: 1.12, y: 0.52, z: -2.55 },  // Frente Direita
+        { x: -1.12, y: 0.52, z: 2.35 },  // Trás Esquerda
+        { x: 1.12, y: 0.52, z: 2.35 }   // Trás Direita
+    ];
+
+    const tireGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.38, 16);
+    tireGeo.rotateZ(Math.PI / 2);
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+
+    const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.40, 12);
+    rimGeo.rotateZ(Math.PI / 2);
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.6, roughness: 0.3 });
+
+    wheelPositions.forEach(pos => {
+        const wheelPivot = new THREE.Group();
+        wheelPivot.position.set(pos.x, pos.y, pos.z);
+
+        const tire = new THREE.Mesh(tireGeo, tireMat);
+        tire.castShadow = true;
+        wheelPivot.add(tire);
+
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        wheelPivot.add(rim);
+
+        busGroup.add(wheelPivot);
+        wheels.push(wheelPivot);
+    });
+
+    scene.add(busGroup);
+}
+
+// --- ESTRADA COSTEIRA DA MADEIRA (ESCARPA À ESQUERDA, MAR À DIREITA) ---
+const SEGMENT_LENGTH = 20;
+const NUM_SEGMENTS = 12;
+
+function createRoadAndEnvironment() {
+    const roadWidth = LANE_WIDTH * 3 + 1.4; // 3 faixas largas + bermas
+
+    const roadGeo = new THREE.PlaneGeometry(roadWidth, SEGMENT_LENGTH);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.85 });
+
+    const lineGeo = new THREE.PlaneGeometry(0.18, 3.2);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf4f4f5 });
+
+    const edgeLineGeo = new THREE.PlaneGeometry(0.16, SEGMENT_LENGTH);
+    const edgeLineMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 }); // Linha amarela na berma
+
+    // Murete de pedra/betão do lado do precipício/mar (Direita)
+    const wallGeo = new THREE.BoxGeometry(0.65, 0.95, SEGMENT_LENGTH);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+
+    // Escarpa rochosa e verdejante da Madeira (Esquerda)
+    const cliffGeo = new THREE.ConeGeometry(11, 28, 6);
+    const cliffMat = new THREE.MeshStandardMaterial({
+        color: 0x2a4026,
+        roughness: 0.95,
+        flatShading: true
+    });
+
+    const rockCliffMat = new THREE.MeshStandardMaterial({
+        color: 0x443b36,
+        roughness: 0.95,
+        flatShading: true
+    });
+
+    for (let i = 0; i < NUM_SEGMENTS; i++) {
+        const zPos = 20 - i * SEGMENT_LENGTH;
+        const segGroup = new THREE.Group();
+        segGroup.position.z = zPos;
+
+        // Asfalto
+        const road = new THREE.Mesh(roadGeo, roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.receiveShadow = true;
+        segGroup.add(road);
+
+        // Linhas tracejadas entre as 3 faixas
+        [-LANE_WIDTH / 2, LANE_WIDTH / 2].forEach(lx => {
+            [-5, 5].forEach(lz => {
+                const dash = new THREE.Mesh(lineGeo, lineMat);
+                dash.rotation.x = -Math.PI / 2;
+                dash.position.set(lx, 0.02, lz);
+                segGroup.add(dash);
+            });
+        });
+
+        // Linhas contínuas nas bermas
+        [-roadWidth / 2 + 0.35, roadWidth / 2 - 0.35].forEach(ex => {
+            const edge = new THREE.Mesh(edgeLineGeo, edgeLineMat);
+            edge.rotation.x = -Math.PI / 2;
+            edge.position.set(ex, 0.02, 0);
+            segGroup.add(edge);
+        });
+
+        // Murete costeiro (lado direito)
+        const parapet = new THREE.Mesh(wallGeo, wallMat);
+        parapet.position.set(roadWidth / 2 + 0.32, 0.45, 0);
+        parapet.castShadow = true;
+        parapet.receiveShadow = true;
+        segGroup.add(parapet);
+
+        // Pilares espaçados no murete
+        const postGeo = new THREE.BoxGeometry(0.85, 1.2, 0.85);
+        const post = new THREE.Mesh(postGeo, wallMat);
+        post.position.set(roadWidth / 2 + 0.32, 0.6, 0);
+        segGroup.add(post);
+
+        // Escarpa montanhosa íngreme (lado esquerdo)
+        const cliff1 = new THREE.Mesh(cliffGeo, i % 2 === 0 ? cliffMat : rockCliffMat);
+        cliff1.position.set(-roadWidth / 2 - 8.5, 11, -3);
+        cliff1.rotation.y = i * 0.8;
+        segGroup.add(cliff1);
+
+        const cliff2 = new THREE.Mesh(cliffGeo, cliffMat);
+        cliff2.position.set(-roadWidth / 2 - 10, 13, 6);
+        cliff2.scale.set(1.2, 1.3, 1.1);
+        segGroup.add(cliff2);
+
+        // Vegetação típica (Laurissilva / Agaves low-poly) na encosta
+        const treeTrunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.25, 1.5, 5),
+            new THREE.MeshStandardMaterial({ color: 0x4a3525 })
+        );
+        const treeCrown = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(1.3, 0),
+            new THREE.MeshStandardMaterial({ color: 0x2d5a27, flatShading: true })
+        );
+        treeCrown.position.y = 1.6;
+        const tree = new THREE.Group();
+        tree.add(treeTrunk, treeCrown);
+        tree.position.set(-roadWidth / 2 - 2.2, 1.2, (i % 2 === 0 ? -4 : 4));
+        segGroup.add(tree);
+
+        scene.add(segGroup);
+        roadSegments.push(segGroup);
+    }
+}
+
+// --- CRIAÇÃO DE OBSTÁCULOS TÍPICOS DA MADEIRA (LOW-POLY) ---
+function createObstacle(laneIndex, zPos) {
+    const types = ['vaca', 'pedra', 'cesto', 'turista'];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const group = new THREE.Group();
+    group.position.set(LANES[laneIndex], 0, zPos);
+
+    let label = '';
+    let halfDepth = 1.0;
+
+    if (type === 'vaca') {
+        label = 'Bateu numa vaca distraída do Paul da Serra!';
+        halfDepth = 1.1;
+        // Corpo da vaca (branca com manchas castanhas/pretas)
+        const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.95, 1.75),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true })
+        );
+        body.position.y = 0.95;
+        body.castShadow = true;
+        group.add(body);
+
+        // Mancha castanha
+        const spot = new THREE.Mesh(
+            new THREE.BoxGeometry(0.98, 0.55, 0.7),
+            new THREE.MeshStandardMaterial({ color: 0x451a03 })
+        );
+        spot.position.set(0, 1.05, 0.1);
+        group.add(spot);
+
+        // Cabeça e chifres
+        const head = new THREE.Mesh(
+            new THREE.BoxGeometry(0.6, 0.6, 0.65),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+        );
+        head.position.set(0, 1.25, 0.95);
+        group.add(head);
+
+        const hornGeo = new THREE.ConeGeometry(0.08, 0.3, 5);
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef08a });
+        [-0.25, 0.25].forEach(hx => {
+            const horn = new THREE.Mesh(hornGeo, hornMat);
+            horn.position.set(hx, 1.62, 0.95);
+            group.add(horn);
+        });
+
+        // 4 patas
+        const legGeo = new THREE.BoxGeometry(0.2, 0.6, 0.2);
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        [[-0.3, -0.6], [0.3, -0.6], [-0.3, 0.6], [0.3, 0.6]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(legGeo, legMat);
+            leg.position.set(lx, 0.3, lz);
+            group.add(leg);
+        });
+        // Vaca atravessada na estrada
+        group.rotation.y = (Math.random() > 0.5 ? 1 : -1) * (Math.PI / 2.4);
+
+    } else if (type === 'pedra') {
+        label = 'Apanhou uma derrocada de pedras da escarpa!';
+        halfDepth = 1.1;
+        const rockMat = new THREE.MeshStandardMaterial({
+            color: 0x57534e,
+            roughness: 0.9,
+            flatShading: true
+        });
+        const mainRock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), rockMat);
+        mainRock.position.y = 0.85;
+        mainRock.castShadow = true;
+        group.add(mainRock);
+
+        const subRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 0), rockMat);
+        subRock.position.set(0.75, 0.45, 0.4);
+        subRock.castShadow = true;
+        group.add(subRock);
+
+    } else if (type === 'cesto') {
+        label = 'Chocou com um Carrinho de Cesto perdido do Monte!';
+        halfDepth = 1.1;
+        // Trenós de madeira inferiores
+        const runnerGeo = new THREE.BoxGeometry(0.14, 0.14, 2.0);
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+        [-0.55, 0.55].forEach(rx => {
+            const runner = new THREE.Mesh(runnerGeo, woodMat);
+            runner.position.set(rx, 0.08, 0);
+            group.add(runner);
+        });
+
+        // Cesto de vime entrelaçado
+        const basket = new THREE.Mesh(
+            new THREE.BoxGeometry(1.35, 0.85, 1.5),
+            new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85, flatShading: true })
+        );
+        basket.position.y = 0.58;
+        basket.castShadow = true;
+        group.add(basket);
+
+        // Almofada azul/vermelha do assento
+        const cushion = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.25, 0.8),
+            new THREE.MeshStandardMaterial({ color: 0x991b1b })
+        );
+        cushion.position.set(0, 0.95, 0.1);
+        group.add(cushion);
+
+    } else if (type === 'turista') {
+        label = 'Quase atropelava turistas a tirar selfies à vista!';
+        halfDepth = 0.8;
+        // Dois turistas com mochilas e máquina fotográfica
+        [-0.45, 0.45].forEach((tx, idx) => {
+            const person = new THREE.Group();
+            person.position.x = tx;
+
+            // Calções / pernas
+            const legs = new THREE.Mesh(
+                new THREE.BoxGeometry(0.36, 0.75, 0.3),
+                new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+            );
+            legs.position.y = 0.38;
+            person.add(legs);
+
+            // T-shirt colorida
+            const torso = new THREE.Mesh(
+                new THREE.BoxGeometry(0.46, 0.7, 0.34),
+                new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x0284c7 : 0xe11d48 })
+            );
+            torso.position.y = 1.1;
+            torso.castShadow = true;
+            person.add(torso);
+
+            // Cabeça + Chapéu de sol
+            const head = new THREE.Mesh(
+                new THREE.BoxGeometry(0.32, 0.32, 0.32),
+                new THREE.MeshStandardMaterial({ color: 0xfed7aa })
+            );
+            head.position.y = 1.62;
+            person.add(head);
+
+            const hat = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.32, 0.32, 0.08, 8),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a })
+            );
+            hat.position.y = 1.8;
+            person.add(hat);
+
+            group.add(person);
+        });
+    }
+
+    scene.add(group);
+    obstacles.push({ mesh: group, lane: laneIndex, halfDepth, label, type });
+}
+
+// --- CRIAÇÃO DE COLECIONÁVEIS: CACHOS DE BANANAS DA MADEIRA ---
+function createBananaCollectible(laneIndex, zPos) {
+    const group = new THREE.Group();
+    group.position.set(LANES[laneIndex], 1.1, zPos);
+
+    // Aura brilhante subtil no chão
+    const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.65, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -1.05;
+    group.add(ring);
+
+    // Cacho de 3 bananas amarelas curvadas
+    const bananaMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xca8a04,
+        emissiveIntensity: 0.3,
+        roughness: 0.3
+    });
+
+    for (let i = -1; i <= 1; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), bananaMat);
+        b.position.set(i * 0.24, 0, Math.abs(i) * 0.08);
+        b.rotation.z = i * 0.25;
+        b.rotation.x = 0.2;
+        group.add(b);
+    }
+
+    scene.add(group);
+    collectibles.push({ mesh: group, lane: laneIndex, collected: false });
+}
+
+// --- GESTÃO DE ONDAS DE OBSTÁCULOS ---
+function spawnWave() {
+    const zSpawn = -175;
+    // Escolher 1 ou 2 faixas para colocar obstáculos (garantindo sempre pelo menos 1 faixa livre!)
+    const availableLanes = [0, 1, 2];
+    // Baralhar faixas
+    for (let i = availableLanes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [availableLanes[i], availableLanes[j]] = [availableLanes[j], availableLanes[i]];
+    }
+
+    const numObstacles = (distance > 350 && Math.random() > 0.45) ? 2 : 1;
+
+    for (let i = 0; i < numObstacles; i++) {
+        createObstacle(availableLanes[i], zSpawn);
+    }
+
+    // Na faixa livre, colocar por vezes um cacho de Bananas da Madeira
+    const freeLane = availableLanes[numObstacles];
+    if (Math.random() > 0.38) {
+        createBananaCollectible(freeLane, zSpawn);
+    }
+}
+
+// --- CONTROLOS DO JOGADOR ---
+function moveLeft() {
+    if (!isPlaying) return;
+    if (currentLane > 0) {
+        currentLane--;
+        targetX = LANES[currentLane];
+        sfx.playLaneSwitch();
+    }
+}
+
+function moveRight() {
+    if (!isPlaying) return;
+    if (currentLane < 2) {
+        currentLane++;
+        targetX = LANES[currentLane];
+        sfx.playLaneSwitch();
+    }
+}
+
+function showToast(text) {
+    const toast = document.getElementById('toast-msg');
+    toast.textContent = text;
+    toast.classList.remove('hidden', 'opacity-0');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+    }, 1400);
+}
+
+// Teclado
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        moveLeft();
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        moveRight();
+    } else if (e.code === 'Space') {
+        if (isPlaying) {
+            e.preventDefault();
+            sfx.playHorn();
+            showToast('📯 FÓÓN-FÓÓN! Saiam da frente!');
+        }
+    }
+});
+
+// Touch / Swipe no ecrã
+let touchStartX = 0;
+window.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+
+window.addEventListener('touchend', (e) => {
+    if (!isPlaying) return;
+    const touchEndX = e.changedTouches[0].screenX;
+    const diff = touchEndX - touchStartX;
+    if (Math.abs(diff) > 35) {
+        if (diff < 0) moveLeft();
+        else moveRight();
+    }
+}, { passive: true });
+
+// Botões UI
+document.getElementById('btn-left').addEventListener('click', moveLeft);
+document.getElementById('btn-right').addEventListener('click', moveRight);
+document.getElementById('btn-horn').addEventListener('click', () => {
+    sfx.playHorn();
+    showToast('📯 FÓÓN-FÓÓN!');
+});
+
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+
+// --- CICLO DE INÍCIO E FIM DE JOGO ---
+function startGame() {
+    // Limpar obstáculos e bananas anteriores
+    obstacles.forEach(o => scene.remove(o.mesh));
+    collectibles.forEach(c => scene.remove(c.mesh));
+    obstacles = [];
+    collectibles = [];
+
+    currentLane = 1;
+    targetX = LANES[1];
+    busGroup.position.set(0, 0, 0);
+    busBodyGroup.rotation.set(0, 0, 0);
+
+    gameSpeed = BASE_SPEED;
+    distance = 0;
+    bananasCount = 0;
+    spawnTimer = 0.5;
+    isPlaying = true;
+
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('mobile-controls').classList.remove('hidden');
+
+    sfx.startEngine();
+    clock.getDelta(); // Reset delta
+}
+
+function triggerGameOver(reason) {
+    isPlaying = false;
+    sfx.playCrash();
+
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('mobile-controls').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.remove('hidden');
+
+    const distMeters = Math.floor(distance);
+    const totalScore = distMeters + bananasCount * 50;
+
+    document.getElementById('crash-reason').textContent = reason;
+    document.getElementById('final-distance').textContent = `${distMeters} m`;
+    document.getElementById('final-bananas').textContent = `${bananasCount} 🍌`;
+    document.getElementById('final-score').textContent = `${totalScore} PTS`;
+}
+
+// --- LOOP PRINCIPAL DE ANIMAÇÃO (60 FPS) ---
+function animate() {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (isPlaying) {
+        // Aumentar velocidade progressivamente
+        gameSpeed = Math.min(MAX_SPEED, BASE_SPEED + distance * 0.016);
+        const speedRatio = (gameSpeed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED);
+        sfx.updateEnginePitch(speedRatio);
+
+        const moveStep = gameSpeed * dt;
+        distance += moveStep * 0.55;
+
+        // Atualizar HUD
+        document.getElementById('hud-distance').textContent = `${Math.floor(distance)} m`;
+        const displayKmh = Math.round(45 + speedRatio * 55);
+        document.getElementById('hud-speed').textContent = `${displayKmh} km/h`;
+        document.getElementById('hud-bananas').textContent = bananasCount;
+
+        // Movimento lateral suave do autocarro + inclinação da carroçaria (body roll)
+        const prevX = busGroup.position.x;
+        busGroup.position.x = THREE.MathUtils.lerp(busGroup.position.x, targetX, dt * 11);
+        const lateralVelocity = (busGroup.position.x - prevX) / dt;
+
+        // Inclinação realista da suspensão nas curvas
+        busBodyGroup.rotation.z = THREE.MathUtils.lerp(busBodyGroup.rotation.z, -lateralVelocity * 0.018, dt * 10);
+        busBodyGroup.rotation.y = THREE.MathUtils.lerp(busBodyGroup.rotation.y, -lateralVelocity * 0.012, dt * 10);
+        // Ligeira trepidação do motor diesel
+        busBodyGroup.position.y = Math.sin(distance * 3.5) * 0.025;
+
+        // Rodar as rodas
+        wheels.forEach(w => {
+            w.rotation.x -= moveStep * 0.85;
+        });
+
+        // Câmara acompanha suavemente a faixa do autocarro
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, busGroup.position.x * 0.65, dt * 6);
+
+        // Mover estrada e ambiente em loop infinito
+        roadSegments.forEach(seg => {
+            seg.position.z += moveStep;
+            if (seg.position.z > 30) {
+                seg.position.z -= NUM_SEGMENTS * SEGMENT_LENGTH;
+            }
+        });
+
+        // Temporizador de criação de obstáculos
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+            spawnWave();
+            // Intervalo diminui ligeiramente à medida que a velocidade sobe
+            spawnTimer = Math.max(0.85, 1.85 - speedRatio * 0.85);
+        }
+
+        // Atualizar e verificar colisões com obstáculos
+        // O autocarro tem comprimento 8.4 (vai de z = -4.2 a z = +4.2)
+        const busFrontZ = -3.9;
+        const busRearZ = 3.6;
+        const busHalfWidth = 1.05;
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.mesh.position.z += moveStep;
+
+            // Animação subtil nos turistas ou carrinhos
+            if (obs.type === 'cesto') {
+                obs.mesh.rotation.y = Math.sin(distance * 0.4 + i) * 0.15;
+            }
+
+            // Verificar colisão AABB
+            const obsZ = obs.mesh.position.z;
+            const obsX = obs.mesh.position.x;
+
+            const zOverlap = (obsZ + obs.halfDepth > busFrontZ) && (obsZ - obs.halfDepth < busRearZ);
+            const xOverlap = Math.abs(obsX - busGroup.position.x) < (busHalfWidth + 0.75);
+
+            if (zOverlap && xOverlap) {
+                triggerGameOver(obs.label);
+                break;
+            }
+
+            // Remover obstáculos que já passaram atrás da câmara
+            if (obsZ > 22) {
+                scene.remove(obs.mesh);
+                obstacles.splice(i, 1);
+            }
+        }
+
+        // Atualizar e verificar apanha de Bananas da Madeira
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+            const item = collectibles[i];
+            item.mesh.position.z += moveStep;
+            item.mesh.rotation.y += dt * 3;
+            item.mesh.position.y = 1.1 + Math.sin(distance * 0.5 + i) * 0.2;
+
+            const itemZ = item.mesh.position.z;
+            const itemX = item.mesh.position.x;
+
+            if (!item.collected && itemZ > busFrontZ - 0.5 && itemZ < busRearZ && Math.abs(itemX - busGroup.position.x) < 1.5) {
+                item.collected = true;
+                bananasCount++;
+                sfx.playBanana();
+                showToast('🍌 +1 Cacho de Bananas da Madeira!');
+                scene.remove(item.mesh);
+                collectibles.splice(i, 1);
+                continue;
+            }
+
+            if (itemZ > 22) {
+                scene.remove(item.mesh);
+                collectibles.splice(i, 1);
+            }
+        }
+    } else {
+        // Animação suave no menu inicial (autocarro em ponto morto com vista para o mar)
+        const t = performance.now() * 0.002;
+        busBodyGroup.position.y = Math.sin(t * 8) * 0.018;
+        camera.position.x = Math.sin(t * 0.4) * 1.8;
+        camera.lookAt(0, 1.8, -10);
+    }
+
+    renderer.render(scene, camera);
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// Iniciar tudo assim que a janela carregar
+window.onload = function () {
+    initThree();
+    animate();
+};
+</script>
+</body>
+</html>
