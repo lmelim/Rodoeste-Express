@@ -90,6 +90,25 @@
                     <span class="text-[10px] uppercase text-stone-600 font-bold block">Velocidade</span>
                     <span id="hud-speed" class="text-lg sm:text-xl font-extrabold text-[#7d1924]">60 km/h</span>
                 </div>
+                <div class="border-l border-stone-400 pl-3">
+                    <span class="text-[10px] uppercase text-stone-600 font-bold block">Pontos</span>
+                    <span id="hud-score" class="text-lg sm:text-xl font-black text-stone-900">0</span>
+                </div>
+            </div>
+            <!-- Barra de Integridade do Autocarro & Combo Raspão -->
+            <div class="mt-2 flex items-center gap-3">
+                <div class="flex-1">
+                    <div class="flex justify-between text-[9px] font-extrabold uppercase text-stone-700 mb-0.5">
+                        <span>Chapa / Integridade</span>
+                        <span id="hud-hp-text">100%</span>
+                    </div>
+                    <div class="w-full h-2 bg-stone-300 rounded-full overflow-hidden border border-stone-400">
+                        <div id="hud-hp-bar" class="h-full bg-emerald-600 transition-all duration-200" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div id="combo-badge" class="hidden bg-amber-500 text-stone-950 font-black text-xs px-2 py-0.5 rounded-md border border-stone-900 shadow">
+                    1x RASPÃO
+                </div>
             </div>
         </div>
 
@@ -109,116 +128,135 @@
     </div>
 
     <!-- Notificação flutuante de bónus ou susto -->
-    <div id="toast-msg" class="hidden absolute top-24 left-1/2 -translate-x-1/2 bg-stone-900/85 text-[#f3ebd3] border-2 border-amber-400 px-4 py-1.5 rounded-full text-sm sm:text-base font-extrabold shadow-xl pointer-events-none z-20 transition-opacity duration-300">
-        +100 Bananas da Madeira!
+    <div id="toast-msg" class="hidden absolute top-28 left-1/2 -translate-x-1/2 bg-stone-900/90 text-[#f3ebd3] border-2 border-amber-400 px-4 py-1.5 rounded-full text-xs sm:text-base font-extrabold shadow-xl pointer-events-none z-20 transition-opacity duration-300 whitespace-nowrap">
+        +150 RASPÃO!
     </div>
 
     <!-- Controlos Táteis para Telemóvel / Tablet -->
-    <div id="mobile-controls" class="hidden absolute bottom-5 left-0 w-full px-5 flex justify-between items-center z-10 pointer-events-none">
-        <button id="btn-left" class="control-pad pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-[#f3ebd3] shadow-2xl">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-        </button>
-        <div class="text-[#f3ebd3]/70 text-xs font-bold uppercase tracking-widest bg-black/30 px-3 py-1 rounded-full hidden sm:block">
-            Setas ◀ ▶ ou A / D
+    <div id="mobile-controls" class="hidden absolute bottom-4 left-0 w-full px-4 flex justify-between items-end z-10 pointer-events-none">
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="btn-left" class="control-pad w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-[#f3ebd3] shadow-2xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+            </button>
+            <button id="btn-right" class="control-pad w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-[#f3ebd3] shadow-2xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
         </div>
-        <button id="btn-right" class="control-pad pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-[#f3ebd3] shadow-2xl">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-        </button>
+
+        <div class="text-[#f3ebd3]/80 text-[11px] font-bold uppercase tracking-wider bg-black/45 px-3 py-1.5 rounded-full hidden md:block">
+            ◀ ▶ Mudar Faixa • ▲ Acelerar (250 km/h) • ▼ Travar • Espaço: Buzina
+        </div>
+
+        <!-- Pedais Táteis (Travar / Acelerar) -->
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="btn-brake" class="control-pad px-3 h-16 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-red-300 font-black text-xs shadow-2xl border-red-400/50">
+                <span class="text-lg">🛑</span>
+                <span>TRAVAR</span>
+            </button>
+            <button id="btn-accel" class="control-pad px-3 h-16 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-amber-300 font-black text-xs shadow-2xl border-amber-400/50">
+                <span class="text-lg">⚡</span>
+                <span>250 KM/H</span>
+            </button>
+        </div>
     </div>
 
     <!-- Ecrã Inicial (Start Overlay) -->
-    <div id="start-screen" class="absolute inset-0 bg-gradient-to-b from-[#1e1035]/80 via-[#3b1845]/75 to-[#12091c]/90 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+    <div id="start-screen" class="absolute inset-0 bg-gradient-to-b from-[#1e1035]/85 via-[#3b1845]/80 to-[#12091c]/95 backdrop-blur-sm flex items-center justify-center p-4 z-30">
         <div class="max-w-lg w-full bg-[#f3ebd3] rounded-3xl overflow-hidden shadow-2xl border-4 border-[#7d1924]">
             <!-- Faixa decorativa estilo Rodoeste -->
             <div class="bg-[#7d1924] py-2 px-6 flex justify-between items-center text-[#f3ebd3] text-xs font-extrabold tracking-widest uppercase">
-                <span>Ilha da Madeira • Portugal</span>
-                <span>Linha Clássica</span>
+                <span>Ilha da Madeira • Modo Intenso</span>
+                <span>Até 250 km/h</span>
             </div>
             
-            <div class="p-6 sm:p-8 text-center">
+            <div class="p-5 sm:p-7 text-center">
                 <h1 class="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight leading-none">
-                    RODOESTE <span class="text-[#7d1924]">EXPRESS</span>
+                    RODOESTE <span class="text-[#7d1924]">TURBO</span>
                 </h1>
-                <p class="text-stone-600 font-bold text-sm sm:text-base mt-2">
-                    Conduz o clássico autocarro bege e bordô pelas curvas da costa madeirense ao entardecer!
+                <p class="text-stone-700 font-bold text-xs sm:text-sm mt-2">
+                    Rasga a via rápida costeira até aos <strong>250 km/h</strong>! Desvia-te do trânsito intenso da Madeira, faz <strong>Raspões</strong> para multiplicar pontos e usa a buzina para abrir caminho!
                 </p>
 
-                <!-- Legenda de Obstáculos e Bónus -->
-                <div class="grid grid-cols-2 gap-2.5 my-6 text-left text-xs sm:text-sm">
-                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
-                        <span class="text-2xl">🐄</span>
+                <!-- Legenda de Trânsito e Perigos -->
+                <div class="grid grid-cols-2 gap-2 my-4 text-left text-xs">
+                    <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
+                        <span class="text-xl">🚕</span>
                         <div>
-                            <strong class="block text-stone-900">Vacas Soltas</strong>
-                            <span class="text-stone-600 text-xs">Diretas do Paul da Serra</span>
+                            <strong class="block text-stone-900">Trânsito & Táxis</strong>
+                            <span class="text-stone-600 text-[11px]">Mudam de faixa com pisca!</span>
                         </div>
                     </div>
-                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
-                        <span class="text-2xl">🪨</span>
+                    <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
+                        <span class="text-xl">🔥</span>
                         <div>
-                            <strong class="block text-stone-900">Derrocadas</strong>
-                            <span class="text-stone-600 text-xs">Pedras na estrada!</span>
+                            <strong class="block text-stone-900">Efeito Raspão (5x)</strong>
+                            <span class="text-stone-600 text-[11px]">Passa rente acima de 130 km/h</span>
                         </div>
                     </div>
-                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
-                        <span class="text-2xl">🛷</span>
+                    <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
+                        <span class="text-xl">🐄</span>
                         <div>
-                            <strong class="block text-stone-900">Carrinhos Cesto</strong>
-                            <span class="text-stone-600 text-xs">Fugiram do Monte!</span>
+                            <strong class="block text-stone-900">Perigos da Ilha</strong>
+                            <span class="text-stone-600 text-[11px]">Vacas, pedras, cestos e turistas</span>
                         </div>
                     </div>
-                    <div class="bg-white/80 p-2.5 rounded-xl border border-stone-300 flex items-center gap-2.5">
-                        <span class="text-2xl">📸</span>
+                    <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
+                        <span class="text-xl">📯</span>
                         <div>
-                            <strong class="block text-stone-900">Turistas</strong>
-                            <span class="text-stone-600 text-xs">A tirar selfies à vista</span>
+                            <strong class="block text-stone-900">Buzina Tática</strong>
+                            <span class="text-stone-600 text-[11px]">Assusta vacas e turistas!</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-amber-100 border border-amber-400 rounded-xl p-2.5 mb-6 text-xs sm:text-sm text-amber-950 font-semibold">
-                    🍌 Apanha <strong>Bananas da Madeira</strong> para ganhar pontos extra! Usa <strong>Setas / A-D</strong> ou toca nos lados do ecrã.
+                <div class="bg-amber-100 border border-amber-400 rounded-xl p-2.5 mb-5 text-xs text-amber-950 font-semibold">
+                    <strong>Controlos:</strong> ◀ ▶ (ou A/D) Faixas • ▲/W Acelerar • ▼/S Travar • <strong>Espaço</strong> Buzinar • 🍌 Bananas reparam a chapa!
                 </div>
 
-                <button id="btn-start" class="btn-retro animate-pulse-slow w-full py-4 rounded-2xl text-xl sm:text-2xl font-black tracking-wider uppercase cursor-pointer">
-                    🚌 ARRANCAR VIAGEM
+                <button id="btn-start" class="btn-retro animate-pulse-slow w-full py-3.5 rounded-2xl text-xl sm:text-2xl font-black tracking-wider uppercase cursor-pointer">
+                    🚌 ARRANCAR A FUNDO
                 </button>
             </div>
         </div>
     </div>
 
     <!-- Ecrã de Fim de Jogo (Game Over) -->
-    <div id="gameover-screen" class="hidden absolute inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 z-30">
+    <div id="gameover-screen" class="hidden absolute inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-30">
         <div class="max-w-md w-full bg-[#f3ebd3] rounded-3xl overflow-hidden shadow-2xl border-4 border-[#7d1924] text-center">
             <div class="bg-[#7d1924] py-3 px-6 text-[#f3ebd3] font-black text-lg uppercase tracking-wider">
-                ⚠️ FIM DA CARREIRA!
+                💥 ACIDENTE NA VIA RÁPIDA!
             </div>
-            <div class="p-6 sm:p-8">
-                <p id="crash-reason" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-6">
-                    Bateu numa vaca no meio da estrada!
+            <div class="p-6 sm:p-7">
+                <p id="crash-reason" class="text-base sm:text-lg font-extrabold text-stone-900 mb-5">
+                    Colisão a alta velocidade!
                 </p>
 
-                <div class="grid grid-cols-2 gap-4 mb-6">
-                    <div class="bg-white rounded-2xl p-4 border-2 border-stone-300">
-                        <span class="text-xs font-bold uppercase text-stone-500 block">Distância</span>
-                        <span id="final-distance" class="text-2xl font-black text-stone-900">0 m</span>
+                <div class="grid grid-cols-3 gap-2.5 mb-5">
+                    <div class="bg-white rounded-2xl p-3 border-2 border-stone-300">
+                        <span class="text-[10px] font-bold uppercase text-stone-500 block">Distância</span>
+                        <span id="final-distance" class="text-lg sm:text-xl font-black text-stone-900">0 m</span>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border-2 border-stone-300">
-                        <span class="text-xs font-bold uppercase text-stone-500 block">Bananas</span>
-                        <span id="final-bananas" class="text-2xl font-black text-amber-600">0 🍌</span>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-stone-300">
+                        <span class="text-[10px] font-bold uppercase text-stone-500 block">Raspões</span>
+                        <span id="final-nearmiss" class="text-lg sm:text-xl font-black text-red-600">0</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-stone-300">
+                        <span class="text-[10px] font-bold uppercase text-stone-500 block">Bananas</span>
+                        <span id="final-bananas" class="text-lg sm:text-xl font-black text-amber-600">0 🍌</span>
                     </div>
                 </div>
 
-                <div class="bg-stone-900 text-[#f3ebd3] rounded-2xl p-3 mb-6">
-                    <span class="text-xs uppercase tracking-widest text-stone-400 block">Pontuação Total</span>
+                <div class="bg-stone-900 text-[#f3ebd3] rounded-2xl p-3 mb-5">
+                    <span class="text-xs uppercase tracking-widest text-stone-400 block">Pontuação Final</span>
                     <span id="final-score" class="text-3xl font-black text-amber-400">0 PTS</span>
                 </div>
 
-                <button id="btn-restart" class="btn-retro w-full py-4 rounded-2xl text-lg sm:text-xl font-black tracking-wider uppercase cursor-pointer">
-                    🔄 NOVA VIAGEM
+                <button id="btn-restart" class="btn-retro w-full py-3.5 rounded-2xl text-lg sm:text-xl font-black tracking-wider uppercase cursor-pointer">
+                    🔄 VOLTAR À ESTRADA
                 </button>
             </div>
         </div>
@@ -227,8 +265,10 @@
 
 <script>
 /**
- * RODOESTE EXPRESS: AVENTURA NA MADEIRA 3D
- * Jogo Endless Driving em Three.js com o clássico autocarro da Rodoeste.
+ * RODOESTE TURBO: AVENTURA NA MADEIRA 3D
+ * Jogo Endless Driving Intenso em Three.js com Trânsito Dinâmico,
+ * Sistema de Raspões (Near-Miss), Aceleração/Travagem até 250 km/h
+ * e o clássico autocarro da Rodoeste.
  */
 
 // --- SISTEMA DE ÁUDIO SINTETIZADO (Web Audio API - sem ficheiros externos) ---
@@ -349,6 +389,49 @@ class SoundFX {
         osc.stop(now + 0.22);
     }
 
+    playNearMiss(combo) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const baseFreq = 320 + Math.min(combo, 5) * 95;
+        osc.frequency.setValueAtTime(baseFreq * 0.7, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.16);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+    }
+
+    playScrape() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.22;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.5));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1100, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+
     playCrash() {
         this.init();
         this.stopEngine();
@@ -383,9 +466,9 @@ const sfx = new SoundFX();
 
 // --- VARIÁVEIS GLOBAIS DO JOGO ---
 let scene, camera, renderer;
-let busGroup, busBodyGroup, wheels = [];
-let roadSegments = [], envSegments = [], laneLines = [];
-let obstacles = [], collectibles = [];
+let busGroup, busBodyGroup, wheels = [], brakeLightMeshes = [];
+let roadSegments = [];
+let obstacles = [], trafficCars = [], collectibles = [], sparkParticles = [];
 let oceanMesh;
 let speedLines = [];
 
@@ -395,13 +478,26 @@ let currentLane = 1; // 0 = Esquerda (Escarpa), 1 = Centro, 2 = Direita (Mar)
 let targetX = 0;
 
 let isPlaying = false;
-let gameSpeed = 30; // unidades por segundo (~60 km/h)
-const BASE_SPEED = 30;
-const MAX_SPEED = 115; // Corresponde a 250 km/h
-const BASE_KMH = 60;
+let gameSpeed = 34; // unidades por segundo (~75 km/h)
+const MIN_SPEED = 24;  // ~52 km/h (a travar)
+const BASE_SPEED = 36; // ~78 km/h (cruzeiro inicial)
+const MAX_SPEED = 115; // 250 km/h
+const MIN_KMH = 52;
 const MAX_KMH = 250;
+
+let isAccelerating = false;
+let isBraking = false;
+
 let distance = 0;
+let score = 0;
 let bananasCount = 0;
+let nearMissCount = 0;
+let nearMissCombo = 1;
+let comboTimer = 0;
+let busIntegrity = 100;
+let invulnTimer = 0;
+let screenShakeTimer = 0;
+
 let spawnTimer = 0;
 let clock = new THREE.Clock();
 
@@ -815,6 +911,21 @@ function createRodoesteBus() {
         busBodyGroup.add(head);
     });
 
+    // Luzes de travão traseiras 3D (acendem forte ao travar)
+    brakeLightMeshes = [];
+    const brakeGeo = new THREE.BoxGeometry(0.28, 0.14, 0.08);
+    [-0.95, 0.95].forEach(bx => {
+        const brakeMat = new THREE.MeshStandardMaterial({
+            color: 0x991b1b,
+            emissive: 0xff0000,
+            emissiveIntensity: 0.25
+        });
+        const bl = new THREE.Mesh(brakeGeo, brakeMat);
+        bl.position.set(bx, 0.96, length / 2 + 0.02);
+        busBodyGroup.add(bl);
+        brakeLightMeshes.push(bl);
+    });
+
     // Feixes de luz dos faróis dianteiros na estrada
     const headlightBeamGeo = new THREE.ConeGeometry(1.6, 9, 16, 1, true);
     const headlightBeamMat = new THREE.MeshBasicMaterial({
@@ -1122,7 +1233,186 @@ function createObstacle(laneIndex, zPos) {
     }
 
     scene.add(group);
-    obstacles.push({ mesh: group, lane: laneIndex, halfDepth, label, type });
+    obstacles.push({ mesh: group, lane: laneIndex, halfDepth, label, type, nearMissed: false, startled: false });
+}
+
+// --- TRÂNSITO DINÂMICO DA MADEIRA (TÁXIS AMARELO/AZUL, RENT-A-CAR E CARRINHAS) ---
+function createTrafficCar(laneIndex, zPos) {
+    const variants = ['taxi', 'rentacar', 'van', 'sport'];
+    const variant = variants[Math.floor(Math.random() * variants.length)];
+    const group = new THREE.Group();
+    group.position.set(LANES[laneIndex], 0, zPos);
+
+    let carSpeed = 16 + Math.random() * 14; // Velocidade para a frente (mais lento que o autocarro)
+    let halfDepth = 1.95;
+    let label = 'Bateu na traseira de um carro no trânsito!';
+    let bodyColor = 0xffffff;
+    let stripeColor = null;
+    let isVan = false;
+
+    if (variant === 'taxi') {
+        // Icónico Táxi da Madeira: Amarelo vivo com faixa azul-escura lateral!
+        bodyColor = 0xfacc15;
+        stripeColor = 0x1d4ed8;
+        label = 'Abalroou um Táxi clássico da Madeira!';
+        carSpeed = 18 + Math.random() * 12;
+    } else if (variant === 'rentacar') {
+        // Carro compacto branco/prata de turistas
+        bodyColor = Math.random() > 0.5 ? 0xf8fafc : 0xcbd5e1;
+        stripeColor = 0xdc2626;
+        label = 'Chocou com um Rent-a-Car de turistas!';
+        carSpeed = 14 + Math.random() * 11;
+    } else if (variant === 'van') {
+        // Carrinha turística / comercial
+        bodyColor = Math.random() > 0.5 ? 0xe2e8f0 : 0x334155;
+        isVan = true;
+        halfDepth = 2.25;
+        label = 'Colidiu com uma carrinha de excursões!';
+        carSpeed = 15 + Math.random() * 10;
+    } else if (variant === 'sport') {
+        // Carro rápido vermelho/azul
+        bodyColor = Math.random() > 0.5 ? 0xdc2626 : 0x2563eb;
+        label = 'Choque a alta velocidade com um desportivo!';
+        carSpeed = 24 + Math.random() * 14;
+    }
+
+    const carWidth = isVan ? 1.95 : 1.78;
+    const carHeight = isVan ? 1.65 : 0.85;
+    const carLength = halfDepth * 2;
+
+    // Carroçaria principal
+    const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(carWidth, carHeight, carLength),
+        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, metalness: 0.2 })
+    );
+    chassis.position.y = carHeight / 2 + 0.35;
+    chassis.castShadow = true;
+    group.add(chassis);
+
+    // Faixa azul característica dos Táxis da Madeira ou decalque Rent-a-Car
+    if (stripeColor) {
+        const stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(carWidth + 0.04, 0.22, carLength * 0.92),
+            new THREE.MeshStandardMaterial({ color: stripeColor, roughness: 0.4 })
+        );
+        stripe.position.y = 0.78;
+        group.add(stripe);
+    }
+
+    // Cabine / Vidros (para carros ligeiros)
+    if (!isVan) {
+        const cabin = new THREE.Mesh(
+            new THREE.BoxGeometry(carWidth * 0.84, 0.62, carLength * 0.52),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 })
+        );
+        cabin.position.set(0, 1.42, 0.15);
+        cabin.castShadow = true;
+        group.add(cabin);
+
+        // Placa luminosa "TAXI" no tejadilho
+        if (variant === 'taxi') {
+            const taxiSign = new THREE.Mesh(
+                new THREE.BoxGeometry(0.55, 0.18, 0.22),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            taxiSign.position.set(0, 1.82, 0.1);
+            group.add(taxiSign);
+        }
+    } else {
+        // Vidro traseiro e lateral da carrinha
+        const vanGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(carWidth + 0.03, 0.58, carLength * 0.86),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 })
+        );
+        vanGlass.position.set(0, 1.52, 0);
+        group.add(vanGlass);
+    }
+
+    // Farolins traseiros vermelhos brilhantes
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+    [-carWidth * 0.34, carWidth * 0.34].forEach(tx => {
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), tailMat);
+        tail.position.set(tx, 0.75, halfDepth + 0.02);
+        group.add(tail);
+    });
+
+    // Faróis dianteiros
+    const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+    [-carWidth * 0.34, carWidth * 0.34].forEach(hx => {
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), headMat);
+        head.position.set(hx, 0.72, -halfDepth - 0.02);
+        group.add(head);
+    });
+
+    // Piscas traseiros (âmbar) para sinalizar mudança de faixa!
+    const leftBlinkerMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+    const rightBlinkerMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+    const leftBlinker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.09), leftBlinkerMat);
+    leftBlinker.position.set(-carWidth * 0.44, 0.75, halfDepth + 0.03);
+    group.add(leftBlinker);
+
+    const rightBlinker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.09), rightBlinkerMat);
+    rightBlinker.position.set(carWidth * 0.44, 0.75, halfDepth + 0.03);
+    group.add(rightBlinker);
+
+    // 4 rodas
+    const wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12);
+    wGeo.rotateZ(Math.PI / 2);
+    const wMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+    [
+        [-carWidth / 2, 0.36, -halfDepth * 0.62],
+        [carWidth / 2, 0.36, -halfDepth * 0.62],
+        [-carWidth / 2, 0.36, halfDepth * 0.62],
+        [carWidth / 2, 0.36, halfDepth * 0.62]
+    ].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wGeo, wMat);
+        w.position.set(wx, wy, wz);
+        group.add(w);
+    });
+
+    // Alguns carros planeiam mudar de faixa a meio do caminho para aumentar o desafio!
+    const willSwitch = Math.random() < 0.42;
+    let targetLane = laneIndex;
+    if (willSwitch) {
+        if (laneIndex === 0) targetLane = 1;
+        else if (laneIndex === 2) targetLane = 1;
+        else targetLane = Math.random() > 0.5 ? 0 : 2;
+    }
+
+    scene.add(group);
+    trafficCars.push({
+        mesh: group,
+        lane: laneIndex,
+        targetLane,
+        willSwitch,
+        switchTriggered: false,
+        switchTimer: 0,
+        speed: carSpeed,
+        halfDepth,
+        label,
+        leftBlinkerMat,
+        rightBlinkerMat,
+        nearMissed: false,
+        hitCooldown: 0
+    });
+}
+
+// --- FAÍSCAS DE RASPÃO OU COLISÃO ---
+function spawnSparks(x, y, z, count = 16, colorHex = 0xfbbf24) {
+    const geo = new THREE.BoxGeometry(0.12, 0.12, 0.35);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x + (Math.random() - 0.5) * 0.8, y + Math.random() * 0.8, z + (Math.random() - 0.5) * 2);
+        scene.add(mesh);
+        sparkParticles.push({
+            mesh,
+            vx: (Math.random() - 0.5) * 14,
+            vy: 3 + Math.random() * 8,
+            vz: (Math.random() - 0.5) * 14,
+            life: 0.45 + Math.random() * 0.25
+        });
+    }
 }
 
 // --- CRIAÇÃO DE COLECIONÁVEIS: CACHOS DE BANANAS DA MADEIRA ---
@@ -1148,38 +1438,62 @@ function createBananaCollectible(laneIndex, zPos) {
     });
 
     for (let i = -1; i <= 1; i++) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), bananaMat);
-        b.position.set(i * 0.24, 0, Math.abs(i) * 0.08);
-        b.rotation.z = i * 0.25;
-        b.rotation.x = 0.2;
-        group.add(b);
+        const banana = new THREE.Mesh(
+            new THREE.TorusGeometry(0.32, 0.08, 6, 12, Math.PI * 0.85),
+            bananaMat
+        );
+        banana.position.set(i * 0.14, 0.1, i * 0.06);
+        banana.rotation.z = Math.PI * 0.6 + i * 0.18;
+        banana.rotation.y = i * 0.25;
+        banana.castShadow = true;
+        group.add(banana);
     }
+
+    // Ponta castanha do cacho
+    const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.09, 0.16, 6),
+        new THREE.MeshStandardMaterial({ color: 0x451a03 })
+    );
+    stem.position.set(-0.22, 0.36, 0);
+    stem.rotation.z = 0.5;
+    group.add(stem);
 
     scene.add(group);
     collectibles.push({ mesh: group, lane: laneIndex, collected: false });
 }
 
-// --- GESTÃO DE ONDAS DE OBSTÁCULOS ---
+// --- GESTÃO DE ONDAS DE TRÂNSITO E OBSTÁCULOS ---
 function spawnWave() {
-    const zSpawn = -175;
-    // Escolher 1 ou 2 faixas para colocar obstáculos (garantindo sempre pelo menos 1 faixa livre!)
+    const zSpawn = -185;
     const availableLanes = [0, 1, 2];
-    // Baralhar faixas
     for (let i = availableLanes.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [availableLanes[i], availableLanes[j]] = [availableLanes[j], availableLanes[i]];
     }
 
-    const numObstacles = (distance > 350 && Math.random() > 0.45) ? 2 : 1;
+    // Mais intenso: 65% de probabilidade de bloquear 2 faixas com carros ou obstáculos, deixando 1 corredor livre
+    const numBlocks = (distance > 120 && Math.random() < 0.68) ? 2 : 1;
 
-    for (let i = 0; i < numObstacles; i++) {
-        createObstacle(availableLanes[i], zSpawn);
+    for (let i = 0; i < numBlocks; i++) {
+        const lane = availableLanes[i];
+        // Evitar sobreposição se já houver um carro de trânsito muito perto nessa faixa
+        const tooClose = trafficCars.some(c => c.lane === lane && c.mesh.position.z < -152);
+        if (tooClose) continue;
+
+        // 65% trânsito em movimento (táxis, carros, carrinhas) e 35% perigos típicos da Madeira
+        if (Math.random() < 0.65) {
+            // Desfasar ligeiramente o Z quando há 2 carros lado a lado para permitir slalom técnico
+            const zOffset = i * (8 + Math.random() * 10);
+            createTrafficCar(lane, zSpawn - zOffset);
+        } else {
+            createObstacle(lane, zSpawn);
+        }
     }
 
-    // Na faixa livre, colocar por vezes um cacho de Bananas da Madeira
-    const freeLane = availableLanes[numObstacles];
-    if (Math.random() > 0.38) {
-        createBananaCollectible(freeLane, zSpawn);
+    // Na faixa livre, colocar ocasionalmente um cacho de Bananas da Madeira
+    const freeLane = availableLanes[numBlocks];
+    if (Math.random() > 0.42) {
+        createBananaCollectible(freeLane, zSpawn - 4);
     }
 }
 
@@ -1219,14 +1533,60 @@ window.addEventListener('keydown', (e) => {
         moveLeft();
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
         moveRight();
+    } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        isAccelerating = true;
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        isBraking = true;
     } else if (e.code === 'Space') {
         if (isPlaying) {
             e.preventDefault();
-            sfx.playHorn();
-            showToast('📯 FÓÓN-FÓÓN! Saiam da frente!');
+            triggerHornAction();
         }
     }
 });
+
+window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        isAccelerating = false;
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        isBraking = false;
+    }
+});
+
+function triggerHornAction() {
+    sfx.playHorn();
+    let honkedSomething = false;
+
+    // Interação da buzina com obstáculos e carros próximos à frente do autocarro!
+    obstacles.forEach(obs => {
+        const dz = obs.mesh.position.z;
+        if (dz > -65 && dz < 0 && !obs.startled) {
+            if (obs.type === 'vaca' || obs.type === 'turista') {
+                obs.startled = true;
+                honkedSomething = true;
+                // Empurra ligeiramente para a berma mais próxima
+                const escapeDir = obs.lane === 0 ? -0.95 : (obs.lane === 2 ? 0.95 : (Math.random() > 0.5 ? 0.95 : -0.95));
+                obs.mesh.position.x += escapeDir;
+                obs.mesh.position.y += 0.25;
+            }
+        }
+    });
+
+    trafficCars.forEach(car => {
+        const dz = car.mesh.position.z;
+        if (dz > -60 && dz < -4 && car.lane === currentLane) {
+            // O carro da frente acelera um pouco ao ouvir a buzina do Rodoeste!
+            car.speed = Math.min(car.speed + 10, 46);
+            honkedSomething = true;
+        }
+    });
+
+    if (honkedSomething) {
+        showToast('📯 FÓÓN-FÓÓN! Abriram caminho!');
+    } else {
+        showToast('📯 FÓÓN-FÓÓN!');
+    }
+}
 
 // Touch / Swipe no ecrã
 let touchStartX = 0;
@@ -1247,31 +1607,84 @@ window.addEventListener('touchend', (e) => {
 // Botões UI
 document.getElementById('btn-left').addEventListener('click', moveLeft);
 document.getElementById('btn-right').addEventListener('click', moveRight);
-document.getElementById('btn-horn').addEventListener('click', () => {
-    sfx.playHorn();
-    showToast('📯 FÓÓN-FÓÓN!');
-});
+document.getElementById('btn-horn').addEventListener('click', triggerHornAction);
+
+const btnAccel = document.getElementById('btn-accel');
+const btnBrake = document.getElementById('btn-brake');
+btnAccel.addEventListener('pointerdown', () => { isAccelerating = true; });
+btnAccel.addEventListener('pointerup', () => { isAccelerating = false; });
+btnAccel.addEventListener('pointerleave', () => { isAccelerating = false; });
+btnBrake.addEventListener('pointerdown', () => { isBraking = true; });
+btnBrake.addEventListener('pointerup', () => { isBraking = false; });
+btnBrake.addEventListener('pointerleave', () => { isBraking = false; });
 
 document.getElementById('btn-start').addEventListener('click', startGame);
 document.getElementById('btn-restart').addEventListener('click', startGame);
 
+// --- SISTEMA DE DANO E RASPÃO ---
+function registerNearMiss(x, z) {
+    nearMissCount++;
+    nearMissCombo = Math.min(5, nearMissCombo + 1);
+    comboTimer = 3.5;
+    const bonus = 100 * nearMissCombo;
+    score += bonus;
+    sfx.playNearMiss(nearMissCombo);
+    spawnSparks(x, 1.0, z, 10, 0x38bdf8);
+    showToast(`🔥 RASPÃO ${nearMissCombo}x! +${bonus} PTS`);
+}
+
+function applyDamage(amount, reason, hitX, hitZ) {
+    if (invulnTimer > 0) return;
+
+    busIntegrity = Math.max(0, busIntegrity - amount);
+    invulnTimer = 0.85;
+    screenShakeTimer = 0.35;
+    nearMissCombo = 1;
+    comboTimer = 0;
+
+    // Reduz ligeiramente a velocidade no impacto
+    gameSpeed = Math.max(MIN_SPEED, gameSpeed * 0.72);
+    spawnSparks(hitX, 1.1, hitZ, 26, 0xf97316);
+
+    if (busIntegrity <= 0) {
+        triggerGameOver(reason);
+    } else {
+        sfx.playScrape();
+        showToast(`💥 TOQUE NA CHAPA! (-${amount}% Integridade)`);
+    }
+}
+
 // --- CICLO DE INÍCIO E FIM DE JOGO ---
 function startGame() {
-    // Limpar obstáculos e bananas anteriores
+    // Limpar obstáculos, carros e bananas anteriores
     obstacles.forEach(o => scene.remove(o.mesh));
+    trafficCars.forEach(c => scene.remove(c.mesh));
     collectibles.forEach(c => scene.remove(c.mesh));
+    sparkParticles.forEach(p => scene.remove(p.mesh));
     obstacles = [];
+    trafficCars = [];
     collectibles = [];
+    sparkParticles = [];
 
     currentLane = 1;
     targetX = LANES[1];
     busGroup.position.set(0, 0, 0);
     busBodyGroup.rotation.set(0, 0, 0);
+    busBodyGroup.visible = true;
 
     gameSpeed = BASE_SPEED;
+    isAccelerating = false;
+    isBraking = false;
     distance = 0;
+    score = 0;
     bananasCount = 0;
-    spawnTimer = 0.5;
+    nearMissCount = 0;
+    nearMissCombo = 1;
+    comboTimer = 0;
+    busIntegrity = 100;
+    invulnTimer = 0;
+    screenShakeTimer = 0;
+    spawnTimer = 0.4;
     isPlaying = true;
 
     document.getElementById('start-screen').classList.add('hidden');
@@ -1292,10 +1705,11 @@ function triggerGameOver(reason) {
     document.getElementById('gameover-screen').classList.remove('hidden');
 
     const distMeters = Math.floor(distance);
-    const totalScore = distMeters + bananasCount * 50;
+    const totalScore = Math.floor(score) + bananasCount * 50;
 
     document.getElementById('crash-reason').textContent = reason;
     document.getElementById('final-distance').textContent = `${distMeters} m`;
+    document.getElementById('final-nearmiss').textContent = `${nearMissCount} 🔥`;
     document.getElementById('final-bananas').textContent = `${bananasCount} 🍌`;
     document.getElementById('final-score').textContent = `${totalScore} PTS`;
 }
@@ -1307,24 +1721,52 @@ function animate() {
     const dt = Math.min(clock.getDelta(), 0.05);
 
     if (isPlaying) {
-        // Curva de aceleração emocionante até aos 250 km/h (atingível por volta dos ~1100m)
-        const accelFactor = Math.min(1, distance / 1150);
-        // Curva suave mas progressiva para sentir a subida de velocidade
-        const easedProgress = 1 - Math.pow(1 - accelFactor, 1.45);
-        gameSpeed = BASE_SPEED + easedProgress * (MAX_SPEED - BASE_SPEED);
-        const speedRatio = (gameSpeed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED);
+        // Velocidade alvo dinâmica: cruzeiro progressivo + acelerador manual até 250 km/h ou travão
+        const cruiseProgress = Math.min(1, distance / 1300);
+        const naturalCruiseSpeed = BASE_SPEED + cruiseProgress * 46; // Sobe até ~165 km/h sozinho
+
+        let targetSpeed = naturalCruiseSpeed;
+        if (isAccelerating) {
+            targetSpeed = MAX_SPEED; // Empurra até aos 250 km/h!
+        } else if (isBraking) {
+            targetSpeed = MIN_SPEED;
+        }
+
+        const accelRate = isBraking ? 3.2 : (isAccelerating ? 1.65 : 1.1);
+        gameSpeed = THREE.MathUtils.lerp(gameSpeed, targetSpeed, dt * accelRate);
+
+        const speedRatio = Math.max(0, (gameSpeed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED));
         sfx.updateEnginePitch(speedRatio);
+
+        // Acender luzes de travão quando o jogador trava
+        brakeLightMeshes.forEach(bl => {
+            bl.material.emissiveIntensity = isBraking ? 2.5 : 0.25;
+        });
 
         const moveStep = gameSpeed * dt;
         distance += moveStep * 0.55;
+        score += moveStep * 0.55 * (1 + speedRatio * 1.5);
 
-        // Atualizar HUD e Velocímetro (60 km/h até 250 km/h)
+        // Temporizadores de combo e invulnerabilidade pós-toque
+        if (comboTimer > 0) {
+            comboTimer -= dt;
+            if (comboTimer <= 0) nearMissCombo = 1;
+        }
+        if (invulnTimer > 0) {
+            invulnTimer -= dt;
+            busBodyGroup.visible = Math.floor(invulnTimer * 18) % 2 === 0;
+        } else {
+            busBodyGroup.visible = true;
+        }
+        if (screenShakeTimer > 0) screenShakeTimer -= dt;
+
+        // Atualizar HUD, Velocímetro (até 250 km/h) e Barra de Integridade
         document.getElementById('hud-distance').textContent = `${Math.floor(distance)} m`;
-        const displayKmh = Math.round(BASE_KMH + speedRatio * (MAX_KMH - BASE_KMH));
+        document.getElementById('hud-score').textContent = Math.floor(score);
+        const displayKmh = Math.round(MIN_KMH + speedRatio * (MAX_KMH - MIN_KMH));
         const speedEl = document.getElementById('hud-speed');
         speedEl.textContent = `${displayKmh} km/h`;
 
-        // Mudança visual de cor no velocímetro a altas velocidades (180+ km/h)
         if (displayKmh >= 220) {
             speedEl.className = 'text-lg sm:text-xl font-black text-red-600 animate-pulse';
         } else if (displayKmh >= 170) {
@@ -1335,16 +1777,38 @@ function animate() {
 
         document.getElementById('hud-bananas').textContent = bananasCount;
 
-        // Direção mais ágil a altas velocidades para permitir desvios justos aos 250 km/h
-        const steerResponsiveness = 11 + speedRatio * 7.5;
+        const hpBar = document.getElementById('hud-hp-bar');
+        const hpText = document.getElementById('hud-hp-text');
+        hpBar.style.width = `${busIntegrity}%`;
+        hpText.textContent = `${busIntegrity}%`;
+        if (busIntegrity > 60) {
+            hpBar.className = 'h-full bg-emerald-600 transition-all duration-200';
+        } else if (busIntegrity > 30) {
+            hpBar.className = 'h-full bg-amber-500 transition-all duration-200';
+        } else {
+            hpBar.className = 'h-full bg-red-600 animate-pulse transition-all duration-200';
+        }
+
+        const comboBadge = document.getElementById('combo-badge');
+        if (nearMissCombo > 1) {
+            comboBadge.classList.remove('hidden');
+            comboBadge.textContent = `${nearMissCombo}x RASPÃO`;
+        } else {
+            comboBadge.classList.add('hidden');
+        }
+
+        // Direção responsiva para slalom no trânsito a 250 km/h
+        const steerResponsiveness = 11.5 + speedRatio * 7.5;
         const prevX = busGroup.position.x;
         busGroup.position.x = THREE.MathUtils.lerp(busGroup.position.x, targetX, dt * steerResponsiveness);
         const lateralVelocity = (busGroup.position.x - prevX) / dt;
 
-        // Inclinação realista da suspensão nas curvas
+        // Inclinação realista da suspensão nas curvas e mergulho ao travar
         busBodyGroup.rotation.z = THREE.MathUtils.lerp(busBodyGroup.rotation.z, -lateralVelocity * 0.015, dt * 12);
         busBodyGroup.rotation.y = THREE.MathUtils.lerp(busBodyGroup.rotation.y, -lateralVelocity * 0.01, dt * 12);
-        // Ligeira trepidação do motor diesel (intensifica com a velocidade)
+        const targetPitch = isBraking ? -0.025 : (isAccelerating ? 0.015 : 0);
+        busBodyGroup.rotation.x = THREE.MathUtils.lerp(busBodyGroup.rotation.x, targetPitch, dt * 8);
+
         const engineVib = 0.02 + speedRatio * 0.035;
         busBodyGroup.position.y = Math.sin(distance * 3.5) * engineVib;
 
@@ -1353,21 +1817,23 @@ function animate() {
             w.rotation.x -= moveStep * 0.85;
         });
 
-        // Efeito dinâmico de câmara (FOV alarga de 58° para 78° + micro-vibração nos 200-250 km/h)
-        const targetFov = 58 + speedRatio * 20;
+        // Câmara dinâmica (FOV de 58° até 80° nos 250 km/h + vibração de impacto/alta velocidade)
+        const targetFov = 58 + speedRatio * 22;
         if (Math.abs(camera.fov - targetFov) > 0.05) {
-            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 4);
+            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 4.5);
             camera.updateProjectionMatrix();
         }
 
-        const shakeIntensity = Math.max(0, (speedRatio - 0.55) * 0.14);
-        const shakeX = (Math.random() - 0.5) * shakeIntensity;
-        const shakeY = (Math.random() - 0.5) * shakeIntensity;
+        const highSpeedShake = Math.max(0, (speedRatio - 0.55) * 0.14);
+        const impactShake = screenShakeTimer > 0 ? 0.45 : 0;
+        const totalShake = highSpeedShake + impactShake;
+        const shakeX = (Math.random() - 0.5) * totalShake;
+        const shakeY = (Math.random() - 0.5) * totalShake;
 
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, busGroup.position.x * 0.65, dt * 7) + shakeX;
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, 5.4 - speedRatio * 0.45, dt * 5) + shakeY;
 
-        // Atualizar linhas de vento/velocidade acima dos 130 km/h
+        // Linhas de vento/velocidade
         const streakOpacity = Math.max(0, (speedRatio - 0.35) * 0.65);
         speedLines.forEach(sl => {
             sl.mesh.material.opacity = streakOpacity;
@@ -1386,50 +1852,132 @@ function animate() {
             }
         });
 
-        // Temporizador de criação de obstáculos ajustado para manter tempo de reação justo até aos 250 km/h
+        // Spawner dinâmico mais apertado conforme a velocidade aumenta
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
             spawnWave();
-            // Garante espaçamento mínimo seguro em metros mesmo à velocidade máxima
-            const minSafeTime = 0.72;
-            spawnTimer = Math.max(minSafeTime, 1.80 - speedRatio * 1.05);
+            const minSafeTime = 0.62;
+            spawnTimer = Math.max(minSafeTime, 1.55 - speedRatio * 0.92);
         }
 
-        // Atualizar e verificar colisões com obstáculos
-        // O autocarro tem comprimento 8.4 (vai de z = -4.2 a z = +4.2)
-        const busFrontZ = -3.9;
-        const busRearZ = 3.6;
-        const busHalfWidth = 1.05;
+        // Dimensões de colisão do autocarro (z = -4.2 a +4.2)
+        const busFrontZ = -3.95;
+        const busRearZ = 3.65;
+        const busHalfWidth = 1.02;
 
+        // 1. ATUALIZAR TRÂNSITO AI (TÁXIS, CARROS, CARRINHAS COM PISCA E MUDANÇA DE FAIXA)
+        for (let i = trafficCars.length - 1; i >= 0; i--) {
+            const car = trafficCars[i];
+            if (car.hitCooldown > 0) car.hitCooldown -= dt;
+
+            // Movimento relativo ao autocarro (carros andam para a frente, mas mais devagar que o Rodoeste)
+            const relativeSpeed = gameSpeed - car.speed;
+            car.mesh.position.z += relativeSpeed * dt;
+
+            // Lógica de sinalização com pisca e mudança de faixa
+            if (car.willSwitch && !car.switchTriggered && car.mesh.position.z > -115 && car.mesh.position.z < -35) {
+                // Verificar se a faixa alvo está livre de outros carros/obstáculos
+                const laneBlocked = trafficCars.some(other =>
+                    other !== car &&
+                    (other.lane === car.targetLane || other.targetLane === car.targetLane) &&
+                    Math.abs(other.mesh.position.z - car.mesh.position.z) < 12
+                ) || obstacles.some(obs =>
+                    obs.lane === car.targetLane && Math.abs(obs.mesh.position.z - car.mesh.position.z) < 12
+                );
+
+                if (!laneBlocked) {
+                    car.switchTriggered = true;
+                    car.switchTimer = 0.75; // 0.75s de pisca antes/durante a manobra
+                }
+            }
+
+            if (car.switchTriggered) {
+                car.switchTimer -= dt;
+                // Piscar o indicador âmbar correspondente
+                const blinkOn = Math.floor(performance.now() / 110) % 2 === 0;
+                if (car.targetLane < car.lane) {
+                    car.leftBlinkerMat.color.setHex(blinkOn ? 0xf59e0b : 0x451a03);
+                } else {
+                    car.rightBlinkerMat.color.setHex(blinkOn ? 0xf59e0b : 0x451a03);
+                }
+
+                if (car.switchTimer <= 0.35) {
+                    const destX = LANES[car.targetLane];
+                    car.mesh.position.x = THREE.MathUtils.lerp(car.mesh.position.x, destX, dt * 4.5);
+                    if (Math.abs(car.mesh.position.x - destX) < 0.12) {
+                        car.lane = car.targetLane;
+                    }
+                }
+            }
+
+            const carZ = car.mesh.position.z;
+            const carX = car.mesh.position.x;
+            const dx = Math.abs(carX - busGroup.position.x);
+
+            // Verificar Raspão (Near-Miss) ao passar muito perto acima de 130 km/h
+            if (!car.nearMissed && displayKmh >= 130 && carZ > 0 && carZ < 4.5 && dx >= (busHalfWidth + 0.85) && dx < (busHalfWidth + 1.65)) {
+                car.nearMissed = true;
+                registerNearMiss((carX + busGroup.position.x) / 2, carZ);
+            }
+
+            // Verificar colisão com carro de trânsito
+            const zOverlap = (carZ + car.halfDepth > busFrontZ) && (carZ - car.halfDepth < busRearZ);
+            const xOverlap = dx < (busHalfWidth + 0.82);
+
+            if (zOverlap && xOverlap && car.hitCooldown <= 0) {
+                car.hitCooldown = 1.0;
+                // Empurrar o carro ligeiramente para a frente no toque
+                car.speed = Math.max(car.speed, gameSpeed * 0.85);
+                const impactDamage = displayKmh > 205 ? 100 : (displayKmh > 150 ? 55 : 35);
+                applyDamage(impactDamage, car.label, (carX + busGroup.position.x) / 2, carZ);
+                if (!isPlaying) break;
+            }
+
+            if (carZ > 26 || carZ < -240) {
+                scene.remove(car.mesh);
+                trafficCars.splice(i, 1);
+            }
+        }
+
+        // 2. ATUALIZAR OBSTÁCULOS FIXOS / LENTOS DA MADEIRA (VACAS, PEDRAS, CESTOS, TURISTAS)
         for (let i = obstacles.length - 1; i >= 0; i--) {
             const obs = obstacles[i];
             obs.mesh.position.z += moveStep;
 
-            // Animação subtil nos turistas ou carrinhos
             if (obs.type === 'cesto') {
                 obs.mesh.rotation.y = Math.sin(distance * 0.4 + i) * 0.15;
             }
 
-            // Verificar colisão AABB
             const obsZ = obs.mesh.position.z;
             const obsX = obs.mesh.position.x;
+            const dx = Math.abs(obsX - busGroup.position.x);
 
-            const zOverlap = (obsZ + obs.halfDepth > busFrontZ) && (obsZ - obs.halfDepth < busRearZ);
-            const xOverlap = Math.abs(obsX - busGroup.position.x) < (busHalfWidth + 0.75);
-
-            if (zOverlap && xOverlap) {
-                triggerGameOver(obs.label);
-                break;
+            // Verificar Raspão (Near-Miss) nos obstáculos da Madeira
+            if (!obs.nearMissed && displayKmh >= 130 && obsZ > 0 && obsZ < 4.5 && dx >= (busHalfWidth + 0.78) && dx < (busHalfWidth + 1.55)) {
+                obs.nearMissed = true;
+                registerNearMiss((obsX + busGroup.position.x) / 2, obsZ);
             }
 
-            // Remover obstáculos que já passaram atrás da câmara
+            const zOverlap = (obsZ + obs.halfDepth > busFrontZ) && (obsZ - obs.halfDepth < busRearZ);
+            const xOverlap = dx < (busHalfWidth + 0.72);
+
+            if (zOverlap && xOverlap) {
+                // Pedras e vacas causam dano pesado; cestos e turistas causam 50%
+                const dmg = (obs.type === 'pedra' || obs.type === 'vaca' || displayKmh > 195) ? 100 : 50;
+                applyDamage(dmg, obs.label, obsX, obsZ);
+                scene.remove(obs.mesh);
+                obstacles.splice(i, 1);
+                if (!isPlaying) break;
+                continue;
+            }
+
             if (obsZ > 22) {
                 scene.remove(obs.mesh);
                 obstacles.splice(i, 1);
             }
         }
 
-        // Atualizar e verificar apanha de Bananas da Madeira
+        // 3. ATUALIZAR BANANAS DA MADEIRA (PONTOS + REPARAÇÃO DE CHAPA)
         for (let i = collectibles.length - 1; i >= 0; i--) {
             const item = collectibles[i];
             item.mesh.position.z += moveStep;
@@ -1439,11 +1987,14 @@ function animate() {
             const itemZ = item.mesh.position.z;
             const itemX = item.mesh.position.x;
 
-            if (!item.collected && itemZ > busFrontZ - 0.5 && itemZ < busRearZ && Math.abs(itemX - busGroup.position.x) < 1.5) {
+            if (!item.collected && itemZ > busFrontZ - 0.5 && itemZ < busRearZ && Math.abs(itemX - busGroup.position.x) < 1.55) {
                 item.collected = true;
                 bananasCount++;
+                score += 75 * nearMissCombo;
+                const healed = Math.min(100 - busIntegrity, 15);
+                busIntegrity += healed;
                 sfx.playBanana();
-                showToast('🍌 +1 Cacho de Bananas da Madeira!');
+                showToast(healed > 0 ? `🍌 +1 Cacho! (+${healed}% Chapa)` : '🍌 +1 Cacho de Bananas!');
                 scene.remove(item.mesh);
                 collectibles.splice(i, 1);
                 continue;
@@ -1455,27 +2006,41 @@ function animate() {
             }
         }
     } else {
-        // Animação suave no menu inicial (autocarro em ponto morto com vista para o mar)
-        const t = performance.now() * 0.002;
-        busBodyGroup.position.y = Math.sin(t * 8) * 0.018;
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 58, 0.1);
-        camera.updateProjectionMatrix();
-        camera.position.x = Math.sin(t * 0.4) * 1.8;
-        camera.position.y = 5.4;
-        camera.lookAt(0, 1.8, -10);
-        speedLines.forEach(sl => { sl.mesh.material.opacity = 0; });
+        // Animação suave no menu inicial / ecrã de fim de jogo
+        const t = performance.now() * 0.0012;
+        busBodyGroup.position.y = Math.sin(t * 2) * 0.03;
+        busBodyGroup.rotation.z = Math.sin(t) * 0.015;
+        camera.position.x = Math.sin(t * 0.6) * 2.4;
+        camera.position.y = 5.2 + Math.cos(t * 0.8) * 0.25;
+        camera.lookAt(0, 2.0, -12);
+    }
+
+    // 4. ATUALIZAR PARTÍCULAS DE FAÍSCAS (RASPÃO E COLISÃO)
+    for (let i = sparkParticles.length - 1; i >= 0; i--) {
+        const p = sparkParticles[i];
+        p.life -= dt;
+        p.vy -= 22 * dt; // Gravidade nas faíscas
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life * 1.6));
+
+        if (p.life <= 0 || p.mesh.position.y < 0) {
+            scene.remove(p.mesh);
+            sparkParticles.splice(i, 1);
+        }
     }
 
     renderer.render(scene, camera);
 }
 
 function onWindowResize() {
+    if (!camera || !renderer) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
-// Iniciar tudo assim que a janela carregar
 window.onload = function () {
     initThree();
     animate();
