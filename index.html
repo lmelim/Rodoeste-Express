@@ -95,11 +95,11 @@
                     <span id="hud-score" class="text-lg sm:text-xl font-black text-stone-900">0</span>
                 </div>
             </div>
-            <!-- Barra de Combustível (Bananas) & Combo Raspão -->
+            <!-- Barra de Combustível (Gasóleo) & Combo Raspão -->
             <div class="mt-2 flex items-center gap-3">
                 <div class="flex-1">
                     <div class="flex justify-between text-[9px] font-extrabold uppercase text-stone-700 mb-0.5">
-                        <span>⛽ Combustível (Bananas)</span>
+                        <span>⛽ Combustível (Gasóleo)</span>
                         <span id="hud-fuel-text">100%</span>
                     </div>
                     <div class="w-full h-2.5 bg-stone-300 rounded-full overflow-hidden border border-stone-400">
@@ -112,13 +112,13 @@
             </div>
         </div>
 
-        <!-- Bananas & Buzina -->
+        <!-- Bidões de Combustível & Buzina -->
         <div class="flex flex-col items-end gap-2 pointer-events-auto">
             <div class="rodoeste-badge rounded-xl px-4 py-2 flex items-center gap-2">
-                <span class="text-2xl">🍌</span>
+                <span class="text-2xl">⛽</span>
                 <div>
-                    <span class="text-[10px] uppercase text-stone-600 font-bold block">Bananas</span>
-                    <span id="hud-bananas" class="text-xl sm:text-2xl font-black text-stone-900">0</span>
+                    <span class="text-[10px] uppercase text-stone-600 font-bold block">Bidões</span>
+                    <span id="hud-fuelcans" class="text-xl sm:text-2xl font-black text-stone-900">0</span>
                 </div>
             </div>
             <button id="btn-horn" title="Buzinar (Espaço)" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-900 font-black text-xs sm:text-sm px-3 py-2 rounded-xl border-2 border-stone-900 shadow-lg flex items-center gap-1.5 cursor-pointer">
@@ -184,10 +184,10 @@
                 <!-- Legenda de Trânsito e Perigos -->
                 <div class="grid grid-cols-2 gap-2 my-4 text-left text-xs">
                     <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
-                        <span class="text-xl">🍌</span>
+                        <span class="text-xl">⛽</span>
                         <div>
-                            <strong class="block text-stone-900">Bananas = Combustível</strong>
-                            <span class="text-stone-600 text-[11px]">Apanha cachos para não ficar sem gota!</span>
+                            <strong class="block text-stone-900">Bidões = Combustível</strong>
+                            <span class="text-stone-600 text-[11px]">Apanha bidões para não ficar sem gasóleo!</span>
                         </div>
                     </div>
                     <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
@@ -231,8 +231,8 @@
                         <span id="final-nearmiss" class="text-lg sm:text-xl font-black text-red-600">0</span>
                     </div>
                     <div class="bg-white rounded-2xl p-3 border-2 border-stone-300">
-                        <span class="text-[10px] font-bold uppercase text-stone-500 block">Bananas</span>
-                        <span id="final-bananas" class="text-lg sm:text-xl font-black text-amber-600">0 🍌</span>
+                        <span class="text-[10px] font-bold uppercase text-stone-500 block">Bidões</span>
+                        <span id="final-fuelcans" class="text-lg sm:text-xl font-black text-red-700">0 ⛽</span>
                     </div>
                 </div>
 
@@ -356,7 +356,7 @@ class SoundFX {
         osc.stop(now + 0.09);
     }
 
-    playBanana() {
+    playFuelPickup() {
         this.init();
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -472,7 +472,7 @@ let isBraking = false;
 
 let distance = 0;
 let score = 0;
-let bananasCount = 0;
+let fuelCansCount = 0;
 let nearMissCount = 0;
 let nearMissCombo = 1;
 let comboTimer = 0;
@@ -1162,45 +1162,74 @@ function createObstacle(laneIdx, zPos) {
 
         const legs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.35), shortsMat);
         legs.position.y = 0.38;
+        legs.castShadow = true;
         group.add(legs);
 
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 0.4), shirtMat);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.4), shirtMat);
         torso.position.y = 1.1;
         torso.castShadow = true;
         group.add(torso);
 
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), skinMat);
-        head.position.y = 1.72;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat);
+        head.position.y = 1.68;
         group.add(head);
 
-        const cameraBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.2), camMat);
-        cameraBox.position.set(0.35, 1.55, 0.25);
+        const cameraBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.16), camMat);
+        cameraBox.position.set(0, 1.48, 0.26);
         group.add(cameraBox);
     }
 
     group.position.set(LANES[laneIdx], 0, zPos);
     scene.add(group);
-    obstacles.push({ mesh: group, type, lane: laneIdx, startled: false, halfDepth: 0.9, nearMissed: false });
+    obstacles.push({
+        mesh: group,
+        type,
+        lane: laneIdx,
+        halfDepth: 0.9,
+        startled: false,
+        nearMissed: false
+    });
 }
 
-// --- COLECIONÁVEL: CACHO DE BANANAS DA MADEIRA (COMBUSTÍVEL) ---
-function createBananaCollectible(laneIdx, zPos) {
+// --- COLECIONÁVEL: BIDÃO DE COMBUSTÍVEL (JERRYCAN 3D) ---
+function createFuelCanCollectible(laneIdx, zPos) {
     const group = new THREE.Group();
-    const bananaMat = new THREE.MeshStandardMaterial({
-        color: 0xfacc15,
-        emissive: 0x854d0e,
+    const redMat = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        emissive: 0x7f1d1d,
         emissiveIntensity: 0.35,
-        roughness: 0.3
+        roughness: 0.35,
+        metalness: 0.2
     });
+    const capMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        roughness: 0.3,
+        metalness: 0.4
+    });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 
-    for (let i = -1; i <= 1; i++) {
-        const b = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.13, 8, 12, Math.PI * 0.85), bananaMat);
-        b.position.set(i * 0.22, 0, i * 0.08);
-        b.rotation.z = Math.PI * 0.6;
-        group.add(b);
-    }
+    // Corpo principal do bidão (Jerrycan)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.92, 0.42), redMat);
+    group.add(body);
 
-    group.position.set(LANES[laneIdx], 1.1, zPos);
+    // Pega superior do bidão
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.12), redMat);
+    handle.position.set(-0.08, 0.52, 0);
+    group.add(handle);
+
+    // Tampa/Bocal amarelo inclinado
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.18, 10), capMat);
+    spout.position.set(0.22, 0.52, 0);
+    spout.rotation.z = -0.35;
+    group.add(spout);
+
+    // Cruz/Faixa de identificação em relevo nas faces
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.45), stripeMat);
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.45), stripeMat);
+    group.add(crossH);
+    group.add(crossV);
+
+    group.position.set(LANES[laneIdx], 1.05, zPos);
     scene.add(group);
     collectibles.push({ mesh: group, lane: laneIdx, collected: false });
 }
@@ -1249,7 +1278,7 @@ function spawnWave() {
 
     const freeLane = availableLanes[numBlocks];
     if (Math.random() > 0.22) {
-        createBananaCollectible(freeLane, zSpawn - 4);
+        createFuelCanCollectible(freeLane, zSpawn - 4);
     }
 }
 
@@ -1441,7 +1470,7 @@ function startGame() {
     isBraking = false;
     distance = 0;
     score = 0;
-    bananasCount = 0;
+    fuelCansCount = 0;
     nearMissCount = 0;
     nearMissCombo = 1;
     comboTimer = 0;
@@ -1473,7 +1502,7 @@ function triggerGameOver(reason) {
     document.getElementById('crash-reason').textContent = reason;
     document.getElementById('final-distance').textContent = `${Math.floor(distance)} m`;
     document.getElementById('final-nearmiss').textContent = nearMissCount;
-    document.getElementById('final-bananas').textContent = `${bananasCount} 🍌`;
+    document.getElementById('final-fuelcans').textContent = `${fuelCansCount} ⛽`;
     document.getElementById('final-score').textContent = `${Math.floor(score)} PTS`;
 }
 
@@ -1541,13 +1570,13 @@ function animate() {
 
         if (fuelLevel <= 25 && !lowFuelWarned) {
             lowFuelWarned = true;
-            showToast('⛽ RESERVA! Apanha Bananas para abastecer!');
+            showToast('⛽ RESERVA! Apanha Bidões para abastecer!');
         } else if (fuelLevel > 30) {
             lowFuelWarned = false;
         }
 
         if (fuelLevel <= 0) {
-            triggerGameOver('⛽ Ficou sem combustível! Apanhe cachos de Bananas para continuar.');
+            triggerGameOver('⛽ Ficou sem combustível! Apanhe bidões de gasóleo para continuar.');
             return;
         }
 
@@ -1574,7 +1603,7 @@ function animate() {
             speedEl.className = 'text-lg sm:text-xl font-extrabold text-[#7d1924]';
         }
         document.getElementById('hud-score').textContent = Math.floor(score);
-        document.getElementById('hud-bananas').textContent = bananasCount;
+        document.getElementById('hud-fuelcans').textContent = fuelCansCount;
 
         const fuelBar = document.getElementById('hud-fuel-bar');
         const fuelText = document.getElementById('hud-fuel-text');
@@ -1756,24 +1785,24 @@ function animate() {
             }
         }
 
-        // 3. ATUALIZAR BANANAS DA MADEIRA (PONTOS + REABASTECER COMBUSTÍVEL)
+        // 3. ATUALIZAR BIDÕES DE COMBUSTÍVEL (PONTOS + REABASTECER)
         for (let i = collectibles.length - 1; i >= 0; i--) {
             const item = collectibles[i];
             item.mesh.position.z += moveStep;
             item.mesh.rotation.y += dt * 3;
-            item.mesh.position.y = 1.1 + Math.sin(distance * 0.5 + i) * 0.2;
+            item.mesh.position.y = 1.05 + Math.sin(distance * 0.5 + i) * 0.2;
 
             const itemZ = item.mesh.position.z;
             const itemX = item.mesh.position.x;
 
             if (!item.collected && itemZ > busFrontZ - 0.5 && itemZ < busRearZ && Math.abs(itemX - busGroup.position.x) < 1.55) {
                 item.collected = true;
-                bananasCount++;
+                fuelCansCount++;
                 score += 75 * nearMissCombo;
                 const refueled = Math.min(100 - fuelLevel, 24);
                 fuelLevel += refueled;
-                sfx.playBanana();
-                showToast(refueled > 0 ? `🍌 +1 Cacho! (+${Math.round(refueled)}% Combustível)` : '🍌 +1 Cacho! (Tanque Cheio)');
+                sfx.playFuelPickup();
+                showToast(refueled > 0 ? `⛽ +1 Bidão! (+${Math.round(refueled)}% Combustível)` : '⛽ +1 Bidão! (Tanque Cheio)');
                 scene.remove(item.mesh);
                 collectibles.splice(i, 1);
                 continue;
