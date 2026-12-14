@@ -12,7 +12,7 @@
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: manipulation;
+            touch-action: none;
         }
         body, html {
             margin: 0;
@@ -95,15 +95,15 @@
                     <span id="hud-score" class="text-lg sm:text-xl font-black text-stone-900">0</span>
                 </div>
             </div>
-            <!-- Barra de Integridade do Autocarro & Combo Raspão -->
+            <!-- Barra de Combustível (Bananas) & Combo Raspão -->
             <div class="mt-2 flex items-center gap-3">
                 <div class="flex-1">
                     <div class="flex justify-between text-[9px] font-extrabold uppercase text-stone-700 mb-0.5">
-                        <span>Chapa / Integridade</span>
-                        <span id="hud-hp-text">100%</span>
+                        <span>⛽ Combustível (Bananas)</span>
+                        <span id="hud-fuel-text">100%</span>
                     </div>
-                    <div class="w-full h-2 bg-stone-300 rounded-full overflow-hidden border border-stone-400">
-                        <div id="hud-hp-bar" class="h-full bg-emerald-600 transition-all duration-200" style="width: 100%;"></div>
+                    <div class="w-full h-2.5 bg-stone-300 rounded-full overflow-hidden border border-stone-400">
+                        <div id="hud-fuel-bar" class="h-full bg-amber-500 transition-all duration-150" style="width: 100%;"></div>
                     </div>
                 </div>
                 <div id="combo-badge" class="hidden bg-amber-500 text-stone-950 font-black text-xs px-2 py-0.5 rounded-md border border-stone-900 shadow">
@@ -184,24 +184,10 @@
                 <!-- Legenda de Trânsito e Perigos -->
                 <div class="grid grid-cols-2 gap-2 my-4 text-left text-xs">
                     <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
-                        <span class="text-xl">🚕</span>
+                        <span class="text-xl">🍌</span>
                         <div>
-                            <strong class="block text-stone-900">Trânsito & Táxis</strong>
-                            <span class="text-stone-600 text-[11px]">Mudam de faixa com pisca!</span>
-                        </div>
-                    </div>
-                    <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
-                        <span class="text-xl">🔥</span>
-                        <div>
-                            <strong class="block text-stone-900">Efeito Raspão (5x)</strong>
-                            <span class="text-stone-600 text-[11px]">Passa rente acima de 130 km/h</span>
-                        </div>
-                    </div>
-                    <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
-                        <span class="text-xl">🐄</span>
-                        <div>
-                            <strong class="block text-stone-900">Perigos da Ilha</strong>
-                            <span class="text-stone-600 text-[11px]">Vacas, pedras, cestos e turistas</span>
+                            <strong class="block text-stone-900">Bananas = Combustível</strong>
+                            <span class="text-stone-600 text-[11px]">Apanha cachos para não ficar sem gota!</span>
                         </div>
                     </div>
                     <div class="bg-white/85 p-2 rounded-xl border border-stone-300 flex items-center gap-2">
@@ -214,7 +200,7 @@
                 </div>
 
                 <div class="bg-amber-100 border border-amber-400 rounded-xl p-2.5 mb-5 text-xs text-amber-950 font-semibold">
-                    <strong>Controlos:</strong> ◀ ▶ (ou A/D) Faixas • ▲/W Acelerar • ▼/S Travar • <strong>Espaço</strong> Buzinar • 🍌 Bananas reparam a chapa!
+                    <strong>Controlos:</strong> Deslizar (Swipe) ou ◀ ▶ Faixas • ▲/W Acelerar • ▼/S Travar • <strong>Espaço</strong> Buzinar!
                 </div>
 
                 <button id="btn-start" class="btn-retro animate-pulse-slow w-full py-3.5 rounded-2xl text-xl sm:text-2xl font-black tracking-wider uppercase cursor-pointer">
@@ -228,7 +214,7 @@
     <div id="gameover-screen" class="hidden absolute inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-30">
         <div class="max-w-md w-full bg-[#f3ebd3] rounded-3xl overflow-hidden shadow-2xl border-4 border-[#7d1924] text-center">
             <div class="bg-[#7d1924] py-3 px-6 text-[#f3ebd3] font-black text-lg uppercase tracking-wider">
-                💥 ACIDENTE NA VIA RÁPIDA!
+                💥 FIM DA VIAGEM!
             </div>
             <div class="p-6 sm:p-7">
                 <p id="crash-reason" class="text-base sm:text-lg font-extrabold text-stone-900 mb-5">
@@ -267,8 +253,8 @@
 /**
  * RODOESTE TURBO: AVENTURA NA MADEIRA 3D
  * Jogo Endless Driving Intenso em Three.js com Trânsito Dinâmico,
- * Sistema de Raspões (Near-Miss), Aceleração/Travagem até 250 km/h
- * e o clássico autocarro da Rodoeste.
+ * Sistema de Raspões (Near-Miss), Aceleração/Travagem até 250 km/h,
+ * Combustível alimentado a Bananas da Madeira e o clássico autocarro Rodoeste.
  */
 
 // --- SISTEMA DE ÁUDIO SINTETIZADO (Web Audio API - sem ficheiros externos) ---
@@ -295,7 +281,6 @@ class SoundFX {
         this.engineOsc = this.ctx.createOscillator();
         this.engineGain = this.ctx.createGain();
         
-        // Som grave de motor diesel antigo
         this.engineOsc.type = 'sawtooth';
         this.engineOsc.frequency.setValueAtTime(48, this.ctx.currentTime);
 
@@ -313,7 +298,6 @@ class SoundFX {
 
     updateEnginePitch(speedRatio) {
         if (this.engineOsc && this.ctx) {
-            // Escala o som do motor diesel até rotações extremas nos 250 km/h
             const targetFreq = 45 + Math.pow(speedRatio, 1.15) * 95;
             this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
         }
@@ -330,7 +314,6 @@ class SoundFX {
     playHorn() {
         this.init();
         const now = this.ctx.currentTime;
-        // Buzina dupla clássica de autocarro (Fóón-Fóón!)
         [0, 0.22].forEach((offset, idx) => {
             const duration = idx === 0 ? 0.16 : 0.35;
             const osc1 = this.ctx.createOscillator();
@@ -340,7 +323,7 @@ class SoundFX {
             osc1.type = 'sawtooth';
             osc2.type = 'triangle';
             osc1.frequency.setValueAtTime(220, now + offset);
-            osc2.frequency.setValueAtTime(277.18, now + offset); // Terça maior
+            osc2.frequency.setValueAtTime(277.18, now + offset);
 
             gain.gain.setValueAtTime(0.001, now + offset);
             gain.gain.linearRampToValueAtTime(0.16, now + offset + 0.02);
@@ -379,8 +362,8 @@ class SoundFX {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(587.33, now); // D5
-        osc.frequency.setValueAtTime(880, now + 0.07); // A5
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.07);
         gain.gain.setValueAtTime(0.14, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain);
@@ -436,7 +419,6 @@ class SoundFX {
         this.init();
         this.stopEngine();
         const now = this.ctx.currentTime;
-        // Ruído branco de impacto + grave
         const bufferSize = this.ctx.sampleRate * 0.5;
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -478,9 +460,9 @@ let currentLane = 1; // 0 = Esquerda (Escarpa), 1 = Centro, 2 = Direita (Mar)
 let targetX = 0;
 
 let isPlaying = false;
-let gameSpeed = 34; // unidades por segundo (~75 km/h)
-const MIN_SPEED = 24;  // ~52 km/h (a travar)
-const BASE_SPEED = 36; // ~78 km/h (cruzeiro inicial)
+let gameSpeed = 34;
+const MIN_SPEED = 24;
+const BASE_SPEED = 36;
 const MAX_SPEED = 115; // 250 km/h
 const MIN_KMH = 52;
 const MAX_KMH = 250;
@@ -494,70 +476,55 @@ let bananasCount = 0;
 let nearMissCount = 0;
 let nearMissCombo = 1;
 let comboTimer = 0;
-let busIntegrity = 100;
+let fuelLevel = 100;
+let lowFuelWarned = false;
 let invulnTimer = 0;
 let screenShakeTimer = 0;
 
 let spawnTimer = 0;
 let clock = new THREE.Clock();
 
-// Cores características do autocarro Rodoeste (baseadas na fotografia)
-const COLORS = {
-    cream: 0xf0e6c8,       // Bege clássico da carroçaria
-    creamDark: 0xd9cca8,   // Sombra bege
-    burgundy: 0x7a1622,    // Vermelho bordô / vinho das riscas
-    roofSilver: 0xc8ccd0,  // Tejadilho cinza claro
-    windowGlass: 0x222933, // Vidros escuros
-    bumperBlack: 0x1a1a1d, // Para-choques preto
-    chevronRed: 0xd92b2b,  // Refletor traseiro vermelho
-    chevronOrange: 0xf5821f // Refletor traseiro laranja
-};
-
 // --- INICIALIZAÇÃO DA CENA 3D ---
 function initThree() {
     const container = document.getElementById('game-container');
+
     scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x28173b);
+    scene.fog = new THREE.FogExp2(0x3a204d, 0.0085);
 
-    // Céu crepuscular inspirado na foto (roxo/dourado ao entardecer)
-    scene.background = new THREE.Color(0x2d1b46);
-    scene.fog = new THREE.FogExp2(0x3a2054, 0.0085);
-
-    // Câmara posicionada atrás e ligeiramente acima do autocarro
-    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 220);
-    camera.position.set(0, 5.4, 11.5);
-    camera.lookAt(0, 2.0, -12);
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 6.4, 13.8);
+    camera.lookAt(0, 2.0, -14);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.insertBefore(renderer.domElement, container.firstChild);
+    container.appendChild(renderer.domElement);
 
     setupLights();
-    createSkyBackdrop();
+    createSkyAndOcean();
     createRodoesteBus();
-    createRoadAndEnvironment();
+    createInitialRoad();
     createSpeedLines();
 
     window.addEventListener('resize', onWindowResize);
 }
 
 function setupLights() {
-    // Luz ambiente crepuscular suave
-    const hemiLight = new THREE.HemisphereLight(0xffb88c, 0x2b2440, 0.95);
+    const hemiLight = new THREE.HemisphereLight(0xffb7c5, 0x2b2440, 0.9);
     hemiLight.position.set(0, 50, 0);
     scene.add(hemiLight);
 
-    // Luz direcional do pôr-do-sol sobre o Atlântico
     const dirLight = new THREE.DirectionalLight(0xffcf96, 1.15);
-    dirLight.position.set(35, 28, -20);
+    dirLight.position.set(28, 38, -25);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
-    dirLight.shadow.camera.near = 1;
-    dirLight.shadow.camera.far = 100;
-    const d = 22;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 110;
+    const d = 28;
     dirLight.shadow.camera.left = -d;
     dirLight.shadow.camera.right = d;
     dirLight.shadow.camera.top = d;
@@ -565,934 +532,723 @@ function setupLights() {
     scene.add(dirLight);
 }
 
-function createSkyBackdrop() {
-    // Sol poente no horizonte do mar (à direita)
-    const sunGeo = new THREE.CircleGeometry(18, 32);
-    const sunMat = new THREE.MeshBasicMaterial({ color: 0xff9e6d, fog: false });
+function createSkyAndOcean() {
+    const sunGeo = new THREE.SphereGeometry(14, 24, 24);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xff7b54, fog: false });
     const sun = new THREE.Mesh(sunGeo, sunMat);
-    sun.position.set(45, 14, -140);
-    sun.rotation.y = -0.3;
+    sun.position.set(48, 12, -160);
     scene.add(sun);
 
-    // Oceano Atlântico infinito do lado direito
-    const oceanGeo = new THREE.PlaneGeometry(300, 400);
+    const oceanGeo = new THREE.PlaneGeometry(360, 360, 20, 20);
     const oceanMat = new THREE.MeshStandardMaterial({
-        color: 0x163859,
-        roughness: 0.25,
-        metalness: 0.65
+        color: 0x13294b,
+        roughness: 0.35,
+        metalness: 0.65,
+        flatShading: true
     });
     oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
     oceanMesh.rotation.x = -Math.PI / 2;
-    oceanMesh.position.set(145, -14, -100);
+    oceanMesh.position.set(140, -3.5, -80);
     scene.add(oceanMesh);
 }
 
-// --- LINHAS DE VELOCIDADE 3D (EFEITO DE VENTO A ALTA VELOCIDADE) ---
 function createSpeedLines() {
-    const streakGeo = new THREE.BoxGeometry(0.04, 0.04, 5.5);
-    const streakMat = new THREE.MeshBasicMaterial({
-        color: 0xfef3c7,
+    const lineGeo = new THREE.BoxGeometry(0.05, 0.05, 4.5);
+    const lineMat = new THREE.MeshBasicMaterial({
+        color: 0xfff3d6,
         transparent: true,
         opacity: 0.0
     });
 
-    for (let i = 0; i < 36; i++) {
-        const streak = new THREE.Mesh(streakGeo, streakMat.clone());
-        // Posicionar em torno do túnel de visão sem tapar o centro da estrada
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 5.2 + Math.random() * 6.5;
-        streak.position.set(
-            Math.cos(angle) * radius,
-            1.5 + Math.abs(Math.sin(angle)) * 5.5,
-            -10 - Math.random() * 80
+    for (let i = 0; i < 34; i++) {
+        const mesh = new THREE.Mesh(lineGeo, lineMat.clone());
+        const side = i % 2 === 0 ? -1 : 1;
+        mesh.position.set(
+            side * (3.2 + Math.random() * 6.5),
+            1.2 + Math.random() * 4.8,
+            -Math.random() * 90
         );
-        scene.add(streak);
-        speedLines.push({ mesh: streak, speedMult: 1.4 + Math.random() * 0.8 });
+        scene.add(mesh);
+        speedLines.push(mesh);
     }
 }
 
-// --- TEXTURAS PROCEDURAIS DO AUTOCARRO RODOESTE ---
-function createBusSideTexture() {
-    // Cria a pintura lateral idêntica à fotografia: fundo bege, janelas segmentadas,
-    // e as duas riscas cor de vinho (bordô) que fazem um degrau/onda para cima a meio!
+// --- TEXTURA PROCEDURAL DAS RISCAS DA RODOESTE ---
+function createRodoesteSideTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
-    canvas.height = 256;
+    canvas.height = 512;
     const ctx = canvas.getContext('2d');
 
-    // 1. Fundo Bege Clássico
-    ctx.fillStyle = '#f0e6c8';
-    ctx.fillRect(0, 0, 1024, 256);
+    const cream = '#efe6cc';
+    const burgundy = '#7d1924';
+    const whiteStripe = '#f8f5ec';
+    const windowGlass = '#242b38';
+    const windowFrame = '#b8b09c';
 
-    // Friso superior cinza do tejadilho
-    ctx.fillStyle = '#c8ccd0';
-    ctx.fillRect(0, 0, 1024, 14);
+    ctx.fillStyle = cream;
+    ctx.fillRect(0, 0, 1024, 512);
 
-    // 2. Janelas laterais segmentadas (7 grandes janelas com postigos superiores)
-    const winStartX = 45;
-    const winWidth = 122;
-    const winGap = 12;
-    const winTop = 24;
-    const winHeight = 92;
+    ctx.fillStyle = windowGlass;
+    ctx.fillRect(35, 35, 955, 195);
 
-    for (let i = 0; i < 7; i++) {
-        const x = winStartX + i * (winWidth + winGap);
-        // Moldura preta exterior
-        ctx.fillStyle = '#1f242b';
-        ctx.fillRect(x, winTop, winWidth, winHeight);
-
-        // Vidro escuro azulado/acinzentado
-        ctx.fillStyle = '#2d3745';
-        ctx.fillRect(x + 3, winTop + 3, winWidth - 6, winHeight - 6);
-
-        // Reflexo suave no vidro
-        ctx.fillStyle = 'rgba(255, 235, 210, 0.14)';
-        ctx.beginPath();
-        ctx.moveTo(x + 6, winTop + 6);
-        ctx.lineTo(x + 45, winTop + 6);
-        ctx.lineTo(x + 20, winTop + winHeight - 6);
-        ctx.lineTo(x + 6, winTop + winHeight - 6);
-        ctx.fill();
-
-        // Barra horizontal do postigo superior (janela de correr em cima)
-        ctx.fillStyle = '#a8aeb5';
-        ctx.fillRect(x + 2, winTop + 26, winWidth - 4, 4);
-        // Divisória vertical no postigo
-        ctx.fillRect(x + winWidth / 2 - 1, winTop + 2, 3, 26);
+    ctx.fillStyle = windowFrame;
+    const numWindows = 8;
+    const winW = 955 / numWindows;
+    for (let i = 0; i <= numWindows; i++) {
+        ctx.fillRect(35 + i * winW - 4, 32, 8, 200);
     }
+    ctx.fillRect(35, 92, 955, 7);
 
-    // 3. As duas icónicas riscas bordô (vinho) com o degrau a meio!
-    // No lado esquerdo (frente do autocarro), as riscas vão mais baixas, sobem a meio sobre o eixo e seguem até à traseira.
-    ctx.strokeStyle = '#7a1622';
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'butt';
-
-    // Risca Superior Bordô
-    ctx.lineWidth = 16;
+    // Risca Bordô Superior com degrau central
+    ctx.fillStyle = burgundy;
     ctx.beginPath();
-    ctx.moveTo(0, 178);
-    ctx.lineTo(360, 178);
-    ctx.lineTo(430, 142); // Subida diagonal característica
-    ctx.lineTo(1024, 142);
-    ctx.stroke();
+    ctx.moveTo(0, 325);
+    ctx.lineTo(340, 325);
+    ctx.lineTo(410, 265);
+    ctx.lineTo(630, 265);
+    ctx.lineTo(700, 325);
+    ctx.lineTo(1024, 325);
+    ctx.lineTo(1024, 362);
+    ctx.lineTo(685, 362);
+    ctx.lineTo(615, 302);
+    ctx.lineTo(425, 302);
+    ctx.lineTo(355, 362);
+    ctx.lineTo(0, 362);
+    ctx.closePath();
+    ctx.fill();
 
-    // Risca Inferior Bordô
-    ctx.lineWidth = 22;
+    // Risca Branca Fina
+    ctx.fillStyle = whiteStripe;
     ctx.beginPath();
-    ctx.moveTo(0, 212);
-    ctx.lineTo(350, 212);
-    ctx.lineTo(425, 174); // Subida paralela
-    ctx.lineTo(1024, 174);
-    ctx.stroke();
+    ctx.moveTo(0, 362);
+    ctx.lineTo(355, 362);
+    ctx.lineTo(425, 302);
+    ctx.lineTo(615, 302);
+    ctx.lineTo(685, 362);
+    ctx.lineTo(1024, 362);
+    ctx.lineTo(1024, 378);
+    ctx.lineTo(678, 378);
+    ctx.lineTo(608, 318);
+    ctx.lineTo(432, 318);
+    ctx.lineTo(362, 378);
+    ctx.lineTo(0, 378);
+    ctx.closePath();
+    ctx.fill();
 
-    // Saias inferiores em bordô na parte traseira e dianteira (como na foto)
-    ctx.fillStyle = '#7a1622';
-    ctx.fillRect(0, 234, 210, 22);
-    ctx.fillRect(460, 234, 564, 22);
+    // Risca Bordô Inferior
+    ctx.fillStyle = burgundy;
+    ctx.beginPath();
+    ctx.moveTo(0, 378);
+    ctx.lineTo(362, 378);
+    ctx.lineTo(432, 318);
+    ctx.lineTo(608, 318);
+    ctx.lineTo(678, 378);
+    ctx.lineTo(1024, 378);
+    ctx.lineTo(1024, 412);
+    ctx.lineTo(665, 412);
+    ctx.lineTo(598, 352);
+    ctx.lineTo(442, 352);
+    ctx.lineTo(375, 412);
+    ctx.lineTo(0, 412);
+    ctx.closePath();
+    ctx.fill();
 
-    // Linhas subtis das tampas de bagageira
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-    ctx.lineWidth = 2;
-    [230, 460, 620, 780].forEach(lx => {
-        ctx.beginPath();
-        ctx.moveTo(lx, 185);
-        ctx.lineTo(lx, 250);
-        ctx.stroke();
-    });
+    // Saias inferiores bordô
+    ctx.fillRect(0, 465, 210, 47);
+    ctx.fillRect(360, 465, 310, 47);
+    ctx.fillRect(820, 465, 204, 47);
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.anisotropy = 4;
-    return tex;
+    // Logótipo "Rodoeste"
+    ctx.fillStyle = burgundy;
+    ctx.font = 'italic bold 26px Georgia, serif';
+    ctx.fillText('Rodoeste', 750, 255);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = 4;
+    return texture;
 }
 
-function createBusRearTexture() {
-    // Traseira fiel à foto: janela traseira dupla, riscas horizontais bordô,
-    // logotipo Rodoeste e para-choques com faixas diagonais vermelhas e laranjas!
+function createRodoesteRearTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
 
-    // Fundo Bege
-    ctx.fillStyle = '#f0e6c8';
+    const cream = '#efe6cc';
+    const burgundy = '#7d1924';
+    const whiteStripe = '#f8f5ec';
+
+    ctx.fillStyle = cream;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Tejadilho
-    ctx.fillStyle = '#c8ccd0';
-    ctx.fillRect(0, 0, 512, 24);
+    ctx.fillStyle = '#222834';
+    ctx.fillRect(45, 38, 422, 185);
+    ctx.fillStyle = cream;
+    ctx.fillRect(252, 38, 8, 185);
 
-    // Janela traseira dupla
-    ctx.fillStyle = '#1f242b';
-    ctx.fillRect(44, 42, 424, 185);
-    ctx.fillStyle = '#28313d';
-    ctx.fillRect(52, 50, 200, 169);
-    ctx.fillRect(260, 50, 200, 169);
-
-    // Encostos dos bancos visíveis pelo vidro traseiro (detalhe da foto!)
-    ctx.fillStyle = '#7a6f5d';
-    [85, 145, 205, 295, 355, 415].forEach(bx => {
+    ctx.fillStyle = '#c4b89b';
+    for (let i = 0; i < 4; i++) {
         ctx.beginPath();
-        ctx.roundRect(bx - 18, 135, 36, 75, 10);
+        ctx.roundRect(75 + i * 95, 130, 65, 85, 15);
         ctx.fill();
-    });
+    }
 
-    // Riscas horizontais traseiras bordô
-    ctx.fillStyle = '#7a1622';
-    ctx.fillRect(0, 282, 512, 34); // Risca superior larga
-    ctx.fillRect(0, 346, 512, 48); // Risca inferior larga
-
-    // Texto "Rodoeste" em cursivo/itálico na faixa superior
-    ctx.fillStyle = '#f0e6c8';
-    ctx.font = 'italic bold 24px Georgia, serif';
+    ctx.fillStyle = burgundy;
+    ctx.font = 'italic bold 36px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Rodoeste', 385, 307);
+    ctx.fillText('Rodoeste', 256, 290);
 
-    // Autocolante branco de velocidade "80" à esquerda
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(54, 258, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#cc0000';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = '#111111';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.fillText('80', 54, 264);
+    ctx.fillRect(42, 255, 44, 46);
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('80', 64, 286);
 
-    // Para-choques traseiro preto com refletores diagonais vermelho/laranja
-    ctx.fillStyle = '#18181b';
+    ctx.fillStyle = burgundy;
+    ctx.fillRect(0, 320, 512, 34);
+    ctx.fillStyle = whiteStripe;
+    ctx.fillRect(0, 354, 512, 14);
+    ctx.fillStyle = burgundy;
+    ctx.fillRect(0, 368, 512, 34);
+
+    ctx.fillStyle = '#1b1b1b';
     ctx.fillRect(0, 412, 512, 100);
 
-    // Farolins traseiros nos cantos
-    ctx.fillStyle = '#d92b2b';
-    ctx.fillRect(22, 425, 48, 26);
-    ctx.fillRect(442, 425, 48, 26);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(22, 425, 16, 26);
-    ctx.fillRect(474, 425, 16, 26);
-
-    // Faixa refletora central vermelha e laranja diagonal (como na foto!)
-    const stripeX = 110;
-    const stripeW = 292;
-    const stripeY = 448;
-    const stripeH = 34;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(stripeX, stripeY, stripeW, stripeH);
-    ctx.clip();
-
-    ctx.fillStyle = '#f5821f';
-    ctx.fillRect(stripeX, stripeY, stripeW, stripeH);
-    ctx.fillStyle = '#d92b2b';
-    for (let sx = stripeX - 40; sx < stripeX + stripeW + 40; sx += 44) {
+    ctx.fillStyle = '#ff6a00';
+    ctx.fillRect(130, 445, 252, 30);
+    ctx.fillStyle = '#d92626';
+    for (let x = 140; x < 370; x += 36) {
         ctx.beginPath();
-        ctx.moveTo(sx, stripeY + stripeH);
-        ctx.lineTo(sx + 22, stripeY + stripeH);
-        ctx.lineTo(sx + 42, stripeY);
-        ctx.lineTo(sx + 20, stripeY);
+        ctx.moveTo(x, 445);
+        ctx.lineTo(x + 18, 445);
+        ctx.lineTo(x + 8, 475);
+        ctx.lineTo(x - 10, 475);
         ctx.closePath();
         ctx.fill();
     }
-    ctx.restore();
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.anisotropy = 4;
-    return tex;
+    ctx.fillStyle = '#e62e2e';
+    ctx.fillRect(22, 425, 36, 22);
+    ctx.fillRect(454, 425, 36, 22);
+    ctx.fillStyle = '#ff9900';
+    ctx.fillRect(62, 425, 28, 22);
+    ctx.fillRect(422, 425, 28, 22);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = 4;
+    return texture;
 }
 
-function createBusFrontTexture() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#f0e6c8';
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Tejadilho
-    ctx.fillStyle = '#c8ccd0';
-    ctx.fillRect(0, 0, 512, 24);
-
-    // Letreiro de destino luminoso
-    ctx.fillStyle = '#18181b';
-    ctx.fillRect(70, 32, 372, 38);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 20px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('RIBEIRA BRAVA - FUNCHAL', 256, 57);
-
-    // Para-brisas duplo
-    ctx.fillStyle = '#1f242b';
-    ctx.fillRect(36, 80, 440, 175);
-    ctx.fillStyle = '#2d3745';
-    ctx.fillRect(44, 88, 206, 159);
-    ctx.fillRect(262, 88, 206, 159);
-
-    // Riscas bordô frontais
-    ctx.fillStyle = '#7a1622';
-    ctx.fillRect(0, 330, 512, 28);
-    ctx.fillRect(0, 380, 512, 36);
-
-    // Grelha frontal e faróis
-    ctx.fillStyle = '#27272a';
-    ctx.fillRect(156, 345, 200, 62);
-    ctx.fillStyle = '#18181b';
-    ctx.fillRect(0, 425, 512, 87);
-
-    // Faróis redondos clássicos
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.arc(68, 385, 24, 0, Math.PI * 2);
-    ctx.arc(444, 385, 24, 0, Math.PI * 2);
-    ctx.fill();
-
-    return new THREE.CanvasTexture(canvas);
-}
-
-// --- CONSTRUÇÃO DO MODELO 3D LOW POLY DO AUTOCARRO RODOESTE ---
+// --- CONSTRUÇÃO DO AUTOCARRO RODOESTE 3D LOW POLY ---
 function createRodoesteBus() {
     busGroup = new THREE.Group();
     busBodyGroup = new THREE.Group();
     busGroup.add(busBodyGroup);
 
-    const width = 2.45;
-    const height = 2.65;
-    const length = 8.4;
+    const busW = 2.45;
+    const busH = 2.75;
+    const busL = 8.4;
 
-    const sideTex = createBusSideTexture();
-    // Espelhar textura para o lado esquerdo para que o degrau fique na mesma posição longitudinal
-    const leftSideTex = sideTex.clone();
-    leftSideTex.needsUpdate = true;
-    leftSideTex.repeat.set(-1, 1);
-    leftSideTex.offset.set(1, 0);
+    const sideTexRight = createRodoesteSideTexture();
+    const sideTexLeft = createRodoesteSideTexture();
+    const rearTex = createRodoesteRearTexture();
 
-    const rearTex = createBusRearTexture();
-    const frontTex = createBusFrontTexture();
+    const creamMat = new THREE.MeshStandardMaterial({ color: 0xefe6cc, roughness: 0.6 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xc8c5bc, roughness: 0.7 });
+    const rightMat = new THREE.MeshStandardMaterial({ map: sideTexRight, roughness: 0.5 });
+    const leftMat = new THREE.MeshStandardMaterial({ map: sideTexLeft, roughness: 0.5 });
+    const rearMat = new THREE.MeshStandardMaterial({ map: rearTex, roughness: 0.5 });
 
-    const roofMat = new THREE.MeshStandardMaterial({ color: COLORS.roofSilver, roughness: 0.5 });
-    const bottomMat = new THREE.MeshStandardMaterial({ color: 0x1e1e22, roughness: 0.8 });
-    const rightMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.45 });
-    const leftMat = new THREE.MeshStandardMaterial({ map: leftSideTex, roughness: 0.45 });
-    const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.45 });
-    const rearMat = new THREE.MeshStandardMaterial({ map: rearTex, roughness: 0.45 });
+    const materials = [
+        rightMat,
+        leftMat,
+        roofMat,
+        creamMat,
+        rearMat,
+        creamMat
+    ];
 
-    // Ordem dos materiais no BoxGeometry: [+X (direita), -X (esquerda), +Y (topo), -Y (base), +Z (traseira), -Z (frente)]
-    const materials = [rightMat, leftMat, roofMat, bottomMat, rearMat, frontMat];
-
-    const bodyGeo = new THREE.BoxGeometry(width, height, length);
+    const bodyGeo = new THREE.BoxGeometry(busW, busH, busL);
     const bodyMesh = new THREE.Mesh(bodyGeo, materials);
-    bodyMesh.position.y = height / 2 + 0.55;
+    bodyMesh.position.y = 0.55 + busH / 2;
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;
     busBodyGroup.add(bodyMesh);
 
-    // Detalhes 3D no tejadilho (respiradouros / claraboias e bagageiro superior)
-    const ventGeo = new THREE.BoxGeometry(1.1, 0.14, 0.9);
-    const ventMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.6 });
-    [-2.2, 1.8].forEach(zPos => {
-        const vent = new THREE.Mesh(ventGeo, ventMat);
-        vent.position.set(0, height + 0.6, zPos);
-        vent.castShadow = true;
-        busBodyGroup.add(vent);
+    // Luzes de travão 3D na traseira
+    brakeLightMeshes = [];
+    const brakeGeo = new THREE.BoxGeometry(0.24, 0.14, 0.06);
+    [-0.95, 0.95].forEach(bx => {
+        const bMat = new THREE.MeshBasicMaterial({ color: 0x7a0d0d });
+        const bMesh = new THREE.Mesh(brakeGeo, bMat);
+        bMesh.position.set(bx, 0.92, busL / 2 + 0.02);
+        busBodyGroup.add(bMesh);
+        brakeLightMeshes.push(bMesh);
     });
 
-    // Espelhos retrovisores salientes típicos de autocarro
-    const mirrorArmGeo = new THREE.BoxGeometry(0.35, 0.06, 0.06);
-    const mirrorHeadGeo = new THREE.BoxGeometry(0.12, 0.38, 0.18);
-    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 });
+    // Detalhes do tejadilho
+    const hatchGeo = new THREE.BoxGeometry(0.9, 0.12, 0.9);
+    const hatchMat = new THREE.MeshStandardMaterial({ color: 0xdad6ca });
+    [-2.0, 1.5].forEach(zPos => {
+        const hatch = new THREE.Mesh(hatchGeo, hatchMat);
+        hatch.position.set(0, 0.55 + busH + 0.05, zPos);
+        busBodyGroup.add(hatch);
+    });
 
+    // Espelhos retrovisores
+    const mirrorArmGeo = new THREE.BoxGeometry(0.35, 0.06, 0.06);
+    const mirrorGeo = new THREE.BoxGeometry(0.12, 0.38, 0.16);
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1e1e });
     [-1, 1].forEach(side => {
-        const arm = new THREE.Mesh(mirrorArmGeo, mirrorMat);
-        arm.position.set(side * (width / 2 + 0.14), 2.35, -length / 2 + 0.25);
+        const arm = new THREE.Mesh(mirrorArmGeo, darkMat);
+        arm.position.set(side * (busW / 2 + 0.15), 2.55, -busL / 2 + 0.3);
         busBodyGroup.add(arm);
 
-        const head = new THREE.Mesh(mirrorHeadGeo, mirrorMat);
-        head.position.set(side * (width / 2 + 0.28), 2.22, -length / 2 + 0.25);
-        busBodyGroup.add(head);
+        const mirror = new THREE.Mesh(mirrorGeo, darkMat);
+        mirror.position.set(side * (busW / 2 + 0.3), 2.4, -busL / 2 + 0.3);
+        busBodyGroup.add(mirror);
     });
 
-    // Luzes de travão traseiras 3D (acendem forte ao travar)
-    brakeLightMeshes = [];
-    const brakeGeo = new THREE.BoxGeometry(0.28, 0.14, 0.08);
-    [-0.95, 0.95].forEach(bx => {
-        const brakeMat = new THREE.MeshStandardMaterial({
-            color: 0x991b1b,
-            emissive: 0xff0000,
-            emissiveIntensity: 0.25
-        });
-        const bl = new THREE.Mesh(brakeGeo, brakeMat);
-        bl.position.set(bx, 0.96, length / 2 + 0.02);
-        busBodyGroup.add(bl);
-        brakeLightMeshes.push(bl);
-    });
-
-    // Feixes de luz dos faróis dianteiros na estrada
-    const headlightBeamGeo = new THREE.ConeGeometry(1.6, 9, 16, 1, true);
-    const headlightBeamMat = new THREE.MeshBasicMaterial({
+    // Feixes dos faróis dianteiros
+    const beamGeo = new THREE.ConeGeometry(1.8, 12, 16, 1, true);
+    beamGeo.rotateX(Math.PI / 2);
+    const beamMat = new THREE.MeshBasicMaterial({
         color: 0xfff3b0,
         transparent: true,
-        opacity: 0.11,
+        opacity: 0.14,
         side: THREE.DoubleSide,
         depthWrite: false
     });
     [-0.85, 0.85].forEach(xOff => {
-        const beam = new THREE.Mesh(headlightBeamGeo, headlightBeamMat);
-        beam.rotation.x = Math.PI / 2 - 0.12;
-        beam.position.set(xOff, 0.85, -length / 2 - 4.2);
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.position.set(xOff, 0.85, -busL / 2 - 5.8);
         busBodyGroup.add(beam);
     });
 
-    // 4 Rodas Low-Poly com jantes prateadas
+    // 4 Rodas Low Poly
     wheels = [];
+    const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.42, 14);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.85 });
+    const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.44, 10);
+    rimGeo.rotateZ(Math.PI / 2);
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.7, roughness: 0.3 });
+
     const wheelPositions = [
-        { x: -1.12, y: 0.52, z: -2.55 }, // Frente Esquerda
-        { x: 1.12, y: 0.52, z: -2.55 },  // Frente Direita
-        { x: -1.12, y: 0.52, z: 2.35 },  // Trás Esquerda
-        { x: 1.12, y: 0.52, z: 2.35 }   // Trás Direita
+        [-busW / 2 + 0.08, 0.55, -2.5],
+        [busW / 2 - 0.08, 0.55, -2.5],
+        [-busW / 2 + 0.08, 0.55, 2.3],
+        [busW / 2 - 0.08, 0.55, 2.3]
     ];
 
-    const tireGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.38, 16);
-    tireGeo.rotateZ(Math.PI / 2);
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
-
-    const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.40, 12);
-    rimGeo.rotateZ(Math.PI / 2);
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.6, roughness: 0.3 });
-
     wheelPositions.forEach(pos => {
-        const wheelPivot = new THREE.Group();
-        wheelPivot.position.set(pos.x, pos.y, pos.z);
-
-        const tire = new THREE.Mesh(tireGeo, tireMat);
-        tire.castShadow = true;
-        wheelPivot.add(tire);
-
+        const wGroup = new THREE.Group();
+        const tire = new THREE.Mesh(wheelGeo, tireMat);
         const rim = new THREE.Mesh(rimGeo, rimMat);
-        wheelPivot.add(rim);
-
-        busGroup.add(wheelPivot);
-        wheels.push(wheelPivot);
+        wGroup.add(tire);
+        wGroup.add(rim);
+        wGroup.position.set(...pos);
+        busGroup.add(wGroup);
+        wheels.push(wGroup);
     });
 
     scene.add(busGroup);
 }
 
-// --- ESTRADA COSTEIRA DA MADEIRA (ESCARPA À ESQUERDA, MAR À DIREITA) ---
+// --- ESTRADA COSTEIRA DA MADEIRA (ESCARPA + 3 FAIXAS + MURETE MAR) ---
 const SEGMENT_LENGTH = 20;
 const NUM_SEGMENTS = 12;
 
-function createRoadAndEnvironment() {
-    const roadWidth = LANE_WIDTH * 3 + 1.4; // 3 faixas largas + bermas
+function createRoadSegment(zPos) {
+    const segGroup = new THREE.Group();
+    segGroup.position.z = zPos;
 
-    const roadGeo = new THREE.PlaneGeometry(roadWidth, SEGMENT_LENGTH);
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.85 });
+    const roadW = LANE_WIDTH * 3 + 1.4;
+    const roadGeo = new THREE.BoxGeometry(roadW, 0.4, SEGMENT_LENGTH);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x2c2d34, roughness: 0.85 });
+    const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+    roadMesh.position.y = -0.2;
+    roadMesh.receiveShadow = true;
+    segGroup.add(roadMesh);
 
-    const lineGeo = new THREE.PlaneGeometry(0.18, 3.2);
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf4f4f5 });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf3ebd3 });
+    const yellowMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
 
-    const edgeLineGeo = new THREE.PlaneGeometry(0.16, SEGMENT_LENGTH);
-    const edgeLineMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 }); // Linha amarela na berma
-
-    // Murete de pedra/betão do lado do precipício/mar (Direita)
-    const wallGeo = new THREE.BoxGeometry(0.65, 0.95, SEGMENT_LENGTH);
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
-
-    // Escarpa rochosa e verdejante da Madeira (Esquerda)
-    const cliffGeo = new THREE.ConeGeometry(11, 28, 6);
-    const cliffMat = new THREE.MeshStandardMaterial({
-        color: 0x2a4026,
-        roughness: 0.95,
-        flatShading: true
+    [-LANE_WIDTH / 2, LANE_WIDTH / 2].forEach(lx => {
+        for (let zOff = -SEGMENT_LENGTH / 2 + 2.5; zOff < SEGMENT_LENGTH / 2; zOff += 5) {
+            const dash = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 2.4), lineMat);
+            dash.position.set(lx, 0.01, zOff);
+            segGroup.add(dash);
+        }
     });
 
-    const rockCliffMat = new THREE.MeshStandardMaterial({
-        color: 0x443b36,
-        roughness: 0.95,
-        flatShading: true
+    [-roadW / 2 + 0.35, roadW / 2 - 0.35].forEach(bx => {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, SEGMENT_LENGTH), yellowMat);
+        edge.position.set(bx, 0.01, 0);
+        segGroup.add(edge);
     });
 
-    for (let i = 0; i < NUM_SEGMENTS; i++) {
-        const zPos = 20 - i * SEGMENT_LENGTH;
-        const segGroup = new THREE.Group();
-        segGroup.position.z = zPos;
+    // Murete Costeiro do lado do Mar (Direita)
+    const wallX = roadW / 2 + 0.35;
+    const wallBase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.85, SEGMENT_LENGTH),
+        new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.8 })
+    );
+    wallBase.position.set(wallX, 0.42, 0);
+    wallBase.castShadow = true;
+    segGroup.add(wallBase);
 
-        // Asfalto
-        const road = new THREE.Mesh(roadGeo, roadMat);
-        road.rotation.x = -Math.PI / 2;
-        road.receiveShadow = true;
-        segGroup.add(road);
-
-        // Linhas tracejadas entre as 3 faixas
-        [-LANE_WIDTH / 2, LANE_WIDTH / 2].forEach(lx => {
-            [-5, 5].forEach(lz => {
-                const dash = new THREE.Mesh(lineGeo, lineMat);
-                dash.rotation.x = -Math.PI / 2;
-                dash.position.set(lx, 0.02, lz);
-                segGroup.add(dash);
-            });
-        });
-
-        // Linhas contínuas nas bermas
-        [-roadWidth / 2 + 0.35, roadWidth / 2 - 0.35].forEach(ex => {
-            const edge = new THREE.Mesh(edgeLineGeo, edgeLineMat);
-            edge.rotation.x = -Math.PI / 2;
-            edge.position.set(ex, 0.02, 0);
-            segGroup.add(edge);
-        });
-
-        // Murete costeiro (lado direito)
-        const parapet = new THREE.Mesh(wallGeo, wallMat);
-        parapet.position.set(roadWidth / 2 + 0.32, 0.45, 0);
-        parapet.castShadow = true;
-        parapet.receiveShadow = true;
-        segGroup.add(parapet);
-
-        // Pilares espaçados no murete
-        const postGeo = new THREE.BoxGeometry(0.85, 1.2, 0.85);
-        const post = new THREE.Mesh(postGeo, wallMat);
-        post.position.set(roadWidth / 2 + 0.32, 0.6, 0);
+    for (let zOff = -SEGMENT_LENGTH / 2 + 2; zOff < SEGMENT_LENGTH / 2; zOff += 5) {
+        const post = new THREE.Mesh(
+            new THREE.BoxGeometry(0.62, 1.05, 0.7),
+            new THREE.MeshStandardMaterial({ color: 0x7d1924 })
+        );
+        post.position.set(wallX, 0.52, zOff);
         segGroup.add(post);
+    }
 
-        // Escarpa montanhosa íngreme (lado esquerdo)
-        const cliff1 = new THREE.Mesh(cliffGeo, i % 2 === 0 ? cliffMat : rockCliffMat);
-        cliff1.position.set(-roadWidth / 2 - 8.5, 11, -3);
-        cliff1.rotation.y = i * 0.8;
-        segGroup.add(cliff1);
+    // Escarpa Rochosa & Laurissilva (Esquerda)
+    const cliffX = -roadW / 2 - 5.5;
+    const cliffGeo = new THREE.ConeGeometry(8 + Math.random() * 3, 22 + Math.random() * 10, 6);
+    const cliffMat = new THREE.MeshStandardMaterial({ color: 0x3b3330, flatShading: true, roughness: 0.95 });
+    const cliff = new THREE.Mesh(cliffGeo, cliffMat);
+    cliff.position.set(cliffX, 8, (Math.random() - 0.5) * 4);
+    cliff.rotation.y = Math.random() * Math.PI;
+    segGroup.add(cliff);
 
-        const cliff2 = new THREE.Mesh(cliffGeo, cliffMat);
-        cliff2.position.set(-roadWidth / 2 - 10, 13, 6);
-        cliff2.scale.set(1.2, 1.3, 1.1);
-        segGroup.add(cliff2);
-
-        // Vegetação típica (Laurissilva / Agaves low-poly) na encosta
-        const treeTrunk = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.18, 0.25, 1.5, 5),
-            new THREE.MeshStandardMaterial({ color: 0x4a3525 })
-        );
-        const treeCrown = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(1.3, 0),
-            new THREE.MeshStandardMaterial({ color: 0x2d5a27, flatShading: true })
-        );
-        treeCrown.position.y = 1.6;
-        const tree = new THREE.Group();
-        tree.add(treeTrunk, treeCrown);
-        tree.position.set(-roadWidth / 2 - 2.2, 1.2, (i % 2 === 0 ? -4 : 4));
+    const treeMat = new THREE.MeshStandardMaterial({ color: 0x1f4d2e, flatShading: true });
+    for (let t = 0; t < 2; t++) {
+        const tree = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8 + Math.random(), 0), treeMat);
+        tree.position.set(-roadW / 2 - 1.5 - Math.random() * 2.5, 2.5 + Math.random() * 5, (Math.random() - 0.5) * SEGMENT_LENGTH);
         segGroup.add(tree);
+    }
 
-        scene.add(segGroup);
-        roadSegments.push(segGroup);
+    if (Math.abs(Math.round(zPos / SEGMENT_LENGTH)) % 2 === 0) {
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.1, 6.2, 6),
+            new THREE.MeshStandardMaterial({ color: 0x52525b })
+        );
+        pole.position.set(-roadW / 2 - 0.3, 3.1, 0);
+        segGroup.add(pole);
+
+        const arm = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 0.08, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0x52525b })
+        );
+        arm.position.set(-roadW / 2 + 0.3, 6.1, 0);
+        segGroup.add(arm);
+
+        const lamp = new THREE.Mesh(
+            new THREE.BoxGeometry(0.4, 0.1, 0.25),
+            new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+        );
+        lamp.position.set(-roadW / 2 + 0.85, 6.02, 0);
+        segGroup.add(lamp);
+    }
+
+    scene.add(segGroup);
+    roadSegments.push(segGroup);
+}
+
+function createInitialRoad() {
+    for (let i = 0; i < NUM_SEGMENTS; i++) {
+        createRoadSegment(20 - i * SEGMENT_LENGTH);
     }
 }
 
-// --- CRIAÇÃO DE OBSTÁCULOS TÍPICOS DA MADEIRA (LOW-POLY) ---
-function createObstacle(laneIndex, zPos) {
+// --- TRÂNSITO DA MADEIRA (CARROS QUE MUDAM DE FAIXA E USAM PISCAS) ---
+function createTrafficVehicle(laneIdx, zPos, baseSpeed) {
+    const group = new THREE.Group();
+    const types = ['taxi_madeira', 'rent_a_car', 'carrinha_turismo', 'desportivo'];
+    const type = types[Math.floor(Math.random() * types.length)];
+
+    let bodyColor = 0xffffff;
+    let stripeColor = null;
+    let carH = 1.25;
+    let carL = 3.9;
+    let carW = 1.85;
+
+    if (type === 'taxi_madeira') {
+        bodyColor = 0xfacc15;
+        stripeColor = 0x1d4ed8;
+    } else if (type === 'rent_a_car') {
+        const rentals = [0xf8fafc, 0x94a3b8, 0x38bdf8, 0xe11d48];
+        bodyColor = rentals[Math.floor(Math.random() * rentals.length)];
+        carL = 3.5;
+    } else if (type === 'carrinha_turismo') {
+        bodyColor = 0xe2e8f0;
+        carH = 1.75;
+        carL = 4.6;
+        carW = 1.98;
+    } else if (type === 'desportivo') {
+        bodyColor = 0xdc2626;
+        carH = 1.05;
+        carL = 4.1;
+    }
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, metalness: 0.25 });
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(carW, carH * 0.55, carL), bodyMat);
+    chassis.position.y = 0.35 + (carH * 0.55) / 2;
+    chassis.castShadow = true;
+    group.add(chassis);
+
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 });
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.86, carH * 0.45, carL * 0.56), cabinMat);
+    cabin.position.set(0, 0.35 + carH * 0.55 + (carH * 0.45) / 2, 0.15);
+    cabin.castShadow = true;
+    group.add(cabin);
+
+    if (stripeColor) {
+        const stripeMat = new THREE.MeshBasicMaterial({ color: stripeColor });
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(carW + 0.04, 0.18, carL + 0.02), stripeMat);
+        stripe.position.y = 0.62;
+        group.add(stripe);
+
+        const taxiSign = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.18, 0.22),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        taxiSign.position.set(0, 0.35 + carH + 0.09, 0.1);
+        group.add(taxiSign);
+    }
+
+    const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+    [-carW * 0.34, carW * 0.34].forEach(lx => {
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.05), tailLightMat);
+        tl.position.set(lx, 0.65, carL / 2 + 0.02);
+        group.add(tl);
+    });
+
+    const leftBlinkerMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+    const rightBlinkerMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+    const leftBlinker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.06), leftBlinkerMat);
+    leftBlinker.position.set(-carW * 0.44, 0.65, carL / 2 + 0.025);
+    group.add(leftBlinker);
+
+    const rightBlinker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.06), rightBlinkerMat);
+    rightBlinker.position.set(carW * 0.44, 0.65, carL / 2 + 0.025);
+    group.add(rightBlinker);
+
+    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+    [
+        [-carW / 2, 0.36, -carL * 0.3],
+        [carW / 2, 0.36, -carL * 0.3],
+        [-carW / 2, 0.36, carL * 0.3],
+        [carW / 2, 0.36, carL * 0.3]
+    ].forEach(wp => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(...wp);
+        group.add(w);
+    });
+
+    group.position.set(LANES[laneIdx], 0, zPos);
+    scene.add(group);
+
+    const willWeave = Math.random() < 0.55;
+    let targetLaneIdx = laneIdx;
+    if (willWeave) {
+        const choices = [0, 1, 2].filter(l => l !== laneIdx);
+        targetLaneIdx = choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    trafficCars.push({
+        mesh: group,
+        type,
+        lane: laneIdx,
+        targetLane: targetLaneIdx,
+        speed: baseSpeed,
+        halfDepth: carL * 0.48,
+        halfWidth: carW * 0.46,
+        weaveTriggered: false,
+        weaveTriggerZ: -45 - Math.random() * 35,
+        blinkerTimer: 0,
+        leftBlinkerMat,
+        rightBlinkerMat,
+        nearMissed: false
+    });
+}
+
+// --- OBSTÁCULOS TÍPICOS DA MADEIRA ---
+function createObstacle(laneIdx, zPos) {
     const types = ['vaca', 'pedra', 'cesto', 'turista'];
     const type = types[Math.floor(Math.random() * types.length)];
     const group = new THREE.Group();
-    group.position.set(LANES[laneIndex], 0, zPos);
-
-    let label = '';
-    let halfDepth = 1.0;
 
     if (type === 'vaca') {
-        label = 'Bateu numa vaca distraída do Paul da Serra!';
-        halfDepth = 1.1;
-        // Corpo da vaca (branca com manchas castanhas/pretas)
-        const body = new THREE.Mesh(
-            new THREE.BoxGeometry(0.95, 0.95, 1.75),
-            new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true })
-        );
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+        const spotMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.8 });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xfda4af });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.7), whiteMat);
         body.position.y = 0.95;
         body.castShadow = true;
         group.add(body);
 
-        // Mancha castanha
-        const spot = new THREE.Mesh(
-            new THREE.BoxGeometry(0.98, 0.55, 0.7),
-            new THREE.MeshStandardMaterial({ color: 0x451a03 })
-        );
+        const spot = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.55, 0.7), spotMat);
         spot.position.set(0, 1.05, 0.1);
         group.add(spot);
 
-        // Cabeça e chifres
-        const head = new THREE.Mesh(
-            new THREE.BoxGeometry(0.6, 0.6, 0.65),
-            new THREE.MeshStandardMaterial({ color: 0xf8fafc })
-        );
-        head.position.set(0, 1.25, 0.95);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.65), whiteMat);
+        head.position.set(0, 1.35, 0.95);
         group.add(head);
 
-        const hornGeo = new THREE.ConeGeometry(0.08, 0.3, 5);
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.25), pinkMat);
+        snout.position.set(0, 1.22, 1.3);
+        group.add(snout);
+
         const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef08a });
         [-0.25, 0.25].forEach(hx => {
-            const horn = new THREE.Mesh(hornGeo, hornMat);
-            horn.position.set(hx, 1.62, 0.95);
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.28, 6), hornMat);
+            horn.position.set(hx, 1.72, 0.9);
             group.add(horn);
         });
 
-        // 4 patas
-        const legGeo = new THREE.BoxGeometry(0.2, 0.6, 0.2);
-        const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-        [[-0.3, -0.6], [0.3, -0.6], [-0.3, 0.6], [0.3, 0.6]].forEach(([lx, lz]) => {
-            const leg = new THREE.Mesh(legGeo, legMat);
-            leg.position.set(lx, 0.3, lz);
+        [[-0.35, 0.55], [0.35, 0.55], [-0.35, -0.55], [0.35, -0.55]].forEach(lp => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.22), whiteMat);
+            leg.position.set(lp[0], 0.3, lp[1]);
             group.add(leg);
         });
-        // Vaca atravessada na estrada
-        group.rotation.y = (Math.random() > 0.5 ? 1 : -1) * (Math.PI / 2.4);
 
+        group.rotation.y = (Math.random() - 0.5) * 1.4;
     } else if (type === 'pedra') {
-        label = 'Apanhou uma derrocada de pedras da escarpa!';
-        halfDepth = 1.1;
-        const rockMat = new THREE.MeshStandardMaterial({
-            color: 0x57534e,
-            roughness: 0.9,
-            flatShading: true
-        });
-        const mainRock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), rockMat);
-        mainRock.position.y = 0.85;
-        mainRock.castShadow = true;
-        group.add(mainRock);
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x57534e, flatShading: true, roughness: 0.95 });
+        const r1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), rockMat);
+        r1.position.set(0, 0.85, 0);
+        r1.castShadow = true;
+        group.add(r1);
 
-        const subRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 0), rockMat);
-        subRock.position.set(0.75, 0.45, 0.4);
-        subRock.castShadow = true;
-        group.add(subRock);
+        const r2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 0), rockMat);
+        r2.position.set(0.65, 0.5, 0.4);
+        group.add(r2);
 
+        const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.65, 8), coneMat);
+        cone.position.set(-0.7, 0.32, 0.7);
+        group.add(cone);
     } else if (type === 'cesto') {
-        label = 'Chocou com um Carrinho de Cesto perdido do Monte!';
-        halfDepth = 1.1;
-        // Trenós de madeira inferiores
-        const runnerGeo = new THREE.BoxGeometry(0.14, 0.14, 2.0);
-        const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
-        [-0.55, 0.55].forEach(rx => {
-            const runner = new THREE.Mesh(runnerGeo, woodMat);
+        const wickerMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 });
+        const runnerMat = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0xfef08a });
+
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.75, 1.5), wickerMat);
+        basket.position.y = 0.55;
+        basket.castShadow = true;
+        group.add(basket);
+
+        [-0.5, 0.5].forEach(rx => {
+            const runner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 2.1), runnerMat);
             runner.position.set(rx, 0.08, 0);
             group.add(runner);
         });
 
-        // Cesto de vime entrelaçado
-        const basket = new THREE.Mesh(
-            new THREE.BoxGeometry(1.35, 0.85, 1.5),
-            new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85, flatShading: true })
-        );
-        basket.position.y = 0.58;
-        basket.castShadow = true;
-        group.add(basket);
+        [-0.35, 0.35].forEach(cx => {
+            const carreiro = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.3, 8), shirtMat);
+            carreiro.position.set(cx, 0.85, -0.95);
+            group.add(carreiro);
 
-        // Almofada azul/vermelha do assento
-        const cushion = new THREE.Mesh(
-            new THREE.BoxGeometry(1.15, 0.25, 0.8),
-            new THREE.MeshStandardMaterial({ color: 0x991b1b })
-        );
-        cushion.position.set(0, 0.95, 0.1);
-        group.add(cushion);
-
-    } else if (type === 'turista') {
-        label = 'Quase atropelava turistas a tirar selfies à vista!';
-        halfDepth = 0.8;
-        // Dois turistas com mochilas e máquina fotográfica
-        [-0.45, 0.45].forEach((tx, idx) => {
-            const person = new THREE.Group();
-            person.position.x = tx;
-
-            // Calções / pernas
-            const legs = new THREE.Mesh(
-                new THREE.BoxGeometry(0.36, 0.75, 0.3),
-                new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
-            );
-            legs.position.y = 0.38;
-            person.add(legs);
-
-            // T-shirt colorida
-            const torso = new THREE.Mesh(
-                new THREE.BoxGeometry(0.46, 0.7, 0.34),
-                new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x0284c7 : 0xe11d48 })
-            );
-            torso.position.y = 1.1;
-            torso.castShadow = true;
-            person.add(torso);
-
-            // Cabeça + Chapéu de sol
-            const head = new THREE.Mesh(
-                new THREE.BoxGeometry(0.32, 0.32, 0.32),
-                new THREE.MeshStandardMaterial({ color: 0xfed7aa })
-            );
-            head.position.y = 1.62;
-            person.add(head);
-
-            const hat = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.32, 0.32, 0.08, 8),
-                new THREE.MeshStandardMaterial({ color: 0xfef08a })
-            );
-            hat.position.y = 1.8;
-            person.add(hat);
-
-            group.add(person);
+            const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 10), hatMat);
+            hat.position.set(cx, 1.6, -0.95);
+            group.add(hat);
         });
-    }
+    } else if (type === 'turista') {
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4 });
+        const shortsMat = new THREE.MeshStandardMaterial({ color: 0xfde047 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfed7aa });
+        const camMat = new THREE.MeshStandardMaterial({ color: 0x18181b });
 
-    scene.add(group);
-    obstacles.push({ mesh: group, lane: laneIndex, halfDepth, label, type, nearMissed: false, startled: false });
-}
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.35), shortsMat);
+        legs.position.y = 0.38;
+        group.add(legs);
 
-// --- TRÂNSITO DINÂMICO DA MADEIRA (TÁXIS AMARELO/AZUL, RENT-A-CAR E CARRINHAS) ---
-function createTrafficCar(laneIndex, zPos) {
-    const variants = ['taxi', 'rentacar', 'van', 'sport'];
-    const variant = variants[Math.floor(Math.random() * variants.length)];
-    const group = new THREE.Group();
-    group.position.set(LANES[laneIndex], 0, zPos);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 0.4), shirtMat);
+        torso.position.y = 1.1;
+        torso.castShadow = true;
+        group.add(torso);
 
-    let carSpeed = 16 + Math.random() * 14; // Velocidade para a frente (mais lento que o autocarro)
-    let halfDepth = 1.95;
-    let label = 'Bateu na traseira de um carro no trânsito!';
-    let bodyColor = 0xffffff;
-    let stripeColor = null;
-    let isVan = false;
-
-    if (variant === 'taxi') {
-        // Icónico Táxi da Madeira: Amarelo vivo com faixa azul-escura lateral!
-        bodyColor = 0xfacc15;
-        stripeColor = 0x1d4ed8;
-        label = 'Abalroou um Táxi clássico da Madeira!';
-        carSpeed = 18 + Math.random() * 12;
-    } else if (variant === 'rentacar') {
-        // Carro compacto branco/prata de turistas
-        bodyColor = Math.random() > 0.5 ? 0xf8fafc : 0xcbd5e1;
-        stripeColor = 0xdc2626;
-        label = 'Chocou com um Rent-a-Car de turistas!';
-        carSpeed = 14 + Math.random() * 11;
-    } else if (variant === 'van') {
-        // Carrinha turística / comercial
-        bodyColor = Math.random() > 0.5 ? 0xe2e8f0 : 0x334155;
-        isVan = true;
-        halfDepth = 2.25;
-        label = 'Colidiu com uma carrinha de excursões!';
-        carSpeed = 15 + Math.random() * 10;
-    } else if (variant === 'sport') {
-        // Carro rápido vermelho/azul
-        bodyColor = Math.random() > 0.5 ? 0xdc2626 : 0x2563eb;
-        label = 'Choque a alta velocidade com um desportivo!';
-        carSpeed = 24 + Math.random() * 14;
-    }
-
-    const carWidth = isVan ? 1.95 : 1.78;
-    const carHeight = isVan ? 1.65 : 0.85;
-    const carLength = halfDepth * 2;
-
-    // Carroçaria principal
-    const chassis = new THREE.Mesh(
-        new THREE.BoxGeometry(carWidth, carHeight, carLength),
-        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, metalness: 0.2 })
-    );
-    chassis.position.y = carHeight / 2 + 0.35;
-    chassis.castShadow = true;
-    group.add(chassis);
-
-    // Faixa azul característica dos Táxis da Madeira ou decalque Rent-a-Car
-    if (stripeColor) {
-        const stripe = new THREE.Mesh(
-            new THREE.BoxGeometry(carWidth + 0.04, 0.22, carLength * 0.92),
-            new THREE.MeshStandardMaterial({ color: stripeColor, roughness: 0.4 })
-        );
-        stripe.position.y = 0.78;
-        group.add(stripe);
-    }
-
-    // Cabine / Vidros (para carros ligeiros)
-    if (!isVan) {
-        const cabin = new THREE.Mesh(
-            new THREE.BoxGeometry(carWidth * 0.84, 0.62, carLength * 0.52),
-            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 })
-        );
-        cabin.position.set(0, 1.42, 0.15);
-        cabin.castShadow = true;
-        group.add(cabin);
-
-        // Placa luminosa "TAXI" no tejadilho
-        if (variant === 'taxi') {
-            const taxiSign = new THREE.Mesh(
-                new THREE.BoxGeometry(0.55, 0.18, 0.22),
-                new THREE.MeshBasicMaterial({ color: 0xfef08a })
-            );
-            taxiSign.position.set(0, 1.82, 0.1);
-            group.add(taxiSign);
-        }
-    } else {
-        // Vidro traseiro e lateral da carrinha
-        const vanGlass = new THREE.Mesh(
-            new THREE.BoxGeometry(carWidth + 0.03, 0.58, carLength * 0.86),
-            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 })
-        );
-        vanGlass.position.set(0, 1.52, 0);
-        group.add(vanGlass);
-    }
-
-    // Farolins traseiros vermelhos brilhantes
-    const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
-    [-carWidth * 0.34, carWidth * 0.34].forEach(tx => {
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), tailMat);
-        tail.position.set(tx, 0.75, halfDepth + 0.02);
-        group.add(tail);
-    });
-
-    // Faróis dianteiros
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-    [-carWidth * 0.34, carWidth * 0.34].forEach(hx => {
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), headMat);
-        head.position.set(hx, 0.72, -halfDepth - 0.02);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), skinMat);
+        head.position.y = 1.72;
         group.add(head);
-    });
 
-    // Piscas traseiros (âmbar) para sinalizar mudança de faixa!
-    const leftBlinkerMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
-    const rightBlinkerMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
-    const leftBlinker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.09), leftBlinkerMat);
-    leftBlinker.position.set(-carWidth * 0.44, 0.75, halfDepth + 0.03);
-    group.add(leftBlinker);
-
-    const rightBlinker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.09), rightBlinkerMat);
-    rightBlinker.position.set(carWidth * 0.44, 0.75, halfDepth + 0.03);
-    group.add(rightBlinker);
-
-    // 4 rodas
-    const wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12);
-    wGeo.rotateZ(Math.PI / 2);
-    const wMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
-    [
-        [-carWidth / 2, 0.36, -halfDepth * 0.62],
-        [carWidth / 2, 0.36, -halfDepth * 0.62],
-        [-carWidth / 2, 0.36, halfDepth * 0.62],
-        [carWidth / 2, 0.36, halfDepth * 0.62]
-    ].forEach(([wx, wy, wz]) => {
-        const w = new THREE.Mesh(wGeo, wMat);
-        w.position.set(wx, wy, wz);
-        group.add(w);
-    });
-
-    // Alguns carros planeiam mudar de faixa a meio do caminho para aumentar o desafio!
-    const willSwitch = Math.random() < 0.42;
-    let targetLane = laneIndex;
-    if (willSwitch) {
-        if (laneIndex === 0) targetLane = 1;
-        else if (laneIndex === 2) targetLane = 1;
-        else targetLane = Math.random() > 0.5 ? 0 : 2;
+        const cameraBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.2), camMat);
+        cameraBox.position.set(0.35, 1.55, 0.25);
+        group.add(cameraBox);
     }
 
+    group.position.set(LANES[laneIdx], 0, zPos);
     scene.add(group);
-    trafficCars.push({
-        mesh: group,
-        lane: laneIndex,
-        targetLane,
-        willSwitch,
-        switchTriggered: false,
-        switchTimer: 0,
-        speed: carSpeed,
-        halfDepth,
-        label,
-        leftBlinkerMat,
-        rightBlinkerMat,
-        nearMissed: false,
-        hitCooldown: 0
-    });
+    obstacles.push({ mesh: group, type, lane: laneIdx, startled: false, halfDepth: 0.9, nearMissed: false });
 }
 
-// --- FAÍSCAS DE RASPÃO OU COLISÃO ---
-function spawnSparks(x, y, z, count = 16, colorHex = 0xfbbf24) {
-    const geo = new THREE.BoxGeometry(0.12, 0.12, 0.35);
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+// --- COLECIONÁVEL: CACHO DE BANANAS DA MADEIRA (COMBUSTÍVEL) ---
+function createBananaCollectible(laneIdx, zPos) {
+    const group = new THREE.Group();
+    const bananaMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0x854d0e,
+        emissiveIntensity: 0.35,
+        roughness: 0.3
+    });
+
+    for (let i = -1; i <= 1; i++) {
+        const b = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.13, 8, 12, Math.PI * 0.85), bananaMat);
+        b.position.set(i * 0.22, 0, i * 0.08);
+        b.rotation.z = Math.PI * 0.6;
+        group.add(b);
+    }
+
+    group.position.set(LANES[laneIdx], 1.1, zPos);
+    scene.add(group);
+    collectibles.push({ mesh: group, lane: laneIdx, collected: false });
+}
+
+// --- FAÍSCAS DE IMPACTO / RASPÃO 3D ---
+function spawnSparks(x, y, z, count, colorHex = 0xfbbf24) {
+    const sparkGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    const sparkMat = new THREE.MeshBasicMaterial({ color: colorHex });
     for (let i = 0; i < count; i++) {
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(x + (Math.random() - 0.5) * 0.8, y + Math.random() * 0.8, z + (Math.random() - 0.5) * 2);
+        const mesh = new THREE.Mesh(sparkGeo, sparkMat);
+        mesh.position.set(x, y, z);
         scene.add(mesh);
         sparkParticles.push({
             mesh,
             vx: (Math.random() - 0.5) * 14,
-            vy: 3 + Math.random() * 8,
+            vy: 3 + Math.random() * 9,
             vz: (Math.random() - 0.5) * 14,
             life: 0.45 + Math.random() * 0.25
         });
     }
 }
 
-// --- CRIAÇÃO DE COLECIONÁVEIS: CACHOS DE BANANAS DA MADEIRA ---
-function createBananaCollectible(laneIndex, zPos) {
-    const group = new THREE.Group();
-    group.position.set(LANES[laneIndex], 1.1, zPos);
-
-    // Aura brilhante subtil no chão
-    const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.4, 0.65, 16),
-        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -1.05;
-    group.add(ring);
-
-    // Cacho de 3 bananas amarelas curvadas
-    const bananaMat = new THREE.MeshStandardMaterial({
-        color: 0xfacc15,
-        emissive: 0xca8a04,
-        emissiveIntensity: 0.3,
-        roughness: 0.3
-    });
-
-    for (let i = -1; i <= 1; i++) {
-        const banana = new THREE.Mesh(
-            new THREE.TorusGeometry(0.32, 0.08, 6, 12, Math.PI * 0.85),
-            bananaMat
-        );
-        banana.position.set(i * 0.14, 0.1, i * 0.06);
-        banana.rotation.z = Math.PI * 0.6 + i * 0.18;
-        banana.rotation.y = i * 0.25;
-        banana.castShadow = true;
-        group.add(banana);
-    }
-
-    // Ponta castanha do cacho
-    const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.06, 0.09, 0.16, 6),
-        new THREE.MeshStandardMaterial({ color: 0x451a03 })
-    );
-    stem.position.set(-0.22, 0.36, 0);
-    stem.rotation.z = 0.5;
-    group.add(stem);
-
-    scene.add(group);
-    collectibles.push({ mesh: group, lane: laneIndex, collected: false });
-}
-
-// --- GESTÃO DE ONDAS DE TRÂNSITO E OBSTÁCULOS ---
+// --- SPAWN INTELIGENTE DE TRÂNSITO, OBSTÁCULOS E BANANAS ---
 function spawnWave() {
-    const zSpawn = -185;
+    const zSpawn = -175;
+    const speedRatio = (gameSpeed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED);
     const availableLanes = [0, 1, 2];
+
     for (let i = availableLanes.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [availableLanes[i], availableLanes[j]] = [availableLanes[j], availableLanes[i]];
     }
 
-    // Mais intenso: 65% de probabilidade de bloquear 2 faixas com carros ou obstáculos, deixando 1 corredor livre
-    const numBlocks = (distance > 120 && Math.random() < 0.68) ? 2 : 1;
+    const numBlocks = (distance > 120 && Math.random() < (0.45 + speedRatio * 0.35)) ? 2 : 1;
 
     for (let i = 0; i < numBlocks; i++) {
         const lane = availableLanes[i];
-        // Evitar sobreposição se já houver um carro de trânsito muito perto nessa faixa
-        const tooClose = trafficCars.some(c => c.lane === lane && c.mesh.position.z < -152);
-        if (tooClose) continue;
-
-        // 65% trânsito em movimento (táxis, carros, carrinhas) e 35% perigos típicos da Madeira
-        if (Math.random() < 0.65) {
-            // Desfasar ligeiramente o Z quando há 2 carros lado a lado para permitir slalom técnico
-            const zOffset = i * (8 + Math.random() * 10);
-            createTrafficCar(lane, zSpawn - zOffset);
+        const zOffset = i * (8 + Math.random() * 10);
+        if (Math.random() < 0.62) {
+            const trafficSpeed = 16 + Math.random() * 16;
+            createTrafficVehicle(lane, zSpawn - zOffset, trafficSpeed);
         } else {
-            createObstacle(lane, zSpawn);
+            createObstacle(lane, zSpawn - zOffset);
         }
     }
 
-    // Na faixa livre, colocar ocasionalmente um cacho de Bananas da Madeira
     const freeLane = availableLanes[numBlocks];
-    if (Math.random() > 0.42) {
+    if (Math.random() > 0.22) {
         createBananaCollectible(freeLane, zSpawn - 4);
     }
 }
@@ -1516,90 +1272,86 @@ function moveRight() {
     }
 }
 
-function showToast(text) {
-    const toast = document.getElementById('toast-msg');
-    toast.textContent = text;
-    toast.classList.remove('hidden', 'opacity-0');
-    clearTimeout(toast._timer);
-    toast._timer = setTimeout(() => {
-        toast.classList.add('opacity-0');
-        setTimeout(() => toast.classList.add('hidden'), 300);
-    }, 1400);
-}
-
-// Teclado
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        moveLeft();
-    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        moveRight();
-    } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        isAccelerating = true;
-    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        isBraking = true;
-    } else if (e.code === 'Space') {
-        if (isPlaying) {
-            e.preventDefault();
-            triggerHornAction();
-        }
-    }
-});
-
-window.addEventListener('keyup', (e) => {
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        isAccelerating = false;
-    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        isBraking = false;
-    }
-});
-
-function triggerHornAction() {
+function triggerHorn() {
+    if (!isPlaying) return;
     sfx.playHorn();
-    let honkedSomething = false;
+    let reacted = false;
 
-    // Interação da buzina com obstáculos e carros próximos à frente do autocarro!
     obstacles.forEach(obs => {
-        const dz = obs.mesh.position.z;
-        if (dz > -65 && dz < 0 && !obs.startled) {
-            if (obs.type === 'vaca' || obs.type === 'turista') {
-                obs.startled = true;
-                honkedSomething = true;
-                // Empurra ligeiramente para a berma mais próxima
-                const escapeDir = obs.lane === 0 ? -0.95 : (obs.lane === 2 ? 0.95 : (Math.random() > 0.5 ? 0.95 : -0.95));
-                obs.mesh.position.x += escapeDir;
-                obs.mesh.position.y += 0.25;
-            }
+        if ((obs.type === 'vaca' || obs.type === 'turista') && !obs.startled && obs.mesh.position.z > -70 && obs.mesh.position.z < 5) {
+            obs.startled = true;
+            reacted = true;
+            score += 40 * nearMissCombo;
         }
     });
 
     trafficCars.forEach(car => {
-        const dz = car.mesh.position.z;
-        if (dz > -60 && dz < -4 && car.lane === currentLane) {
-            // O carro da frente acelera um pouco ao ouvir a buzina do Rodoeste!
-            car.speed = Math.min(car.speed + 10, 46);
-            honkedSomething = true;
+        if (car.mesh.position.z > -75 && car.mesh.position.z < -4 && Math.abs(car.mesh.position.x - busGroup.position.x) < 2.2) {
+            car.speed = Math.min(car.speed + 14, 46);
+            reacted = true;
         }
     });
 
-    if (honkedSomething) {
-        showToast('📯 FÓÓN-FÓÓN! Abriram caminho!');
+    if (reacted) {
+        showToast('📯 FÓÓN! Caminho livre! (+40 PTS)');
     } else {
         showToast('📯 FÓÓN-FÓÓN!');
     }
 }
 
-// Touch / Swipe no ecrã
+// Teclado
+window.addEventListener('keydown', (e) => {
+    if (!isPlaying) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            startGame();
+        }
+        return;
+    }
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') isAccelerating = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') isBraking = true;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        triggerHorn();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') isAccelerating = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') isBraking = false;
+});
+
+// Touch / Swipe no ecrã (suporta deslizar em qualquer lado do ecrã)
 let touchStartX = 0;
+let touchStartY = 0;
+let swipeHandled = false;
+
 window.addEventListener('touchstart', (e) => {
-    touchStartX = e.changedTouches[0].screenX;
+    if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        swipeHandled = false;
+    }
+}, { passive: true });
+
+window.addEventListener('touchmove', (e) => {
+    if (!isPlaying || swipeHandled || e.touches.length === 0) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+        swipeHandled = true;
+        if (dx < 0) moveLeft();
+        else moveRight();
+    }
 }, { passive: true });
 
 window.addEventListener('touchend', (e) => {
-    if (!isPlaying) return;
-    const touchEndX = e.changedTouches[0].screenX;
-    const diff = touchEndX - touchStartX;
-    if (Math.abs(diff) > 35) {
-        if (diff < 0) moveLeft();
+    if (!isPlaying || swipeHandled || e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 25 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) moveLeft();
         else moveRight();
     }
 }, { passive: true });
@@ -1607,56 +1359,68 @@ window.addEventListener('touchend', (e) => {
 // Botões UI
 document.getElementById('btn-left').addEventListener('click', moveLeft);
 document.getElementById('btn-right').addEventListener('click', moveRight);
-document.getElementById('btn-horn').addEventListener('click', triggerHornAction);
-
-const btnAccel = document.getElementById('btn-accel');
-const btnBrake = document.getElementById('btn-brake');
-btnAccel.addEventListener('pointerdown', () => { isAccelerating = true; });
-btnAccel.addEventListener('pointerup', () => { isAccelerating = false; });
-btnAccel.addEventListener('pointerleave', () => { isAccelerating = false; });
-btnBrake.addEventListener('pointerdown', () => { isBraking = true; });
-btnBrake.addEventListener('pointerup', () => { isBraking = false; });
-btnBrake.addEventListener('pointerleave', () => { isBraking = false; });
-
+document.getElementById('btn-horn').addEventListener('click', triggerHorn);
 document.getElementById('btn-start').addEventListener('click', startGame);
 document.getElementById('btn-restart').addEventListener('click', startGame);
 
-// --- SISTEMA DE DANO E RASPÃO ---
-function registerNearMiss(x, z) {
+const btnAccel = document.getElementById('btn-accel');
+const btnBrake = document.getElementById('btn-brake');
+btnAccel.addEventListener('pointerdown', (e) => { e.stopPropagation(); isAccelerating = true; });
+btnAccel.addEventListener('pointerup', () => { isAccelerating = false; });
+btnAccel.addEventListener('pointerleave', () => { isAccelerating = false; });
+btnBrake.addEventListener('pointerdown', (e) => { e.stopPropagation(); isBraking = true; });
+btnBrake.addEventListener('pointerup', () => { isBraking = false; });
+btnBrake.addEventListener('pointerleave', () => { isBraking = false; });
+
+let toastTimeout;
+function showToast(text) {
+    const toast = document.getElementById('toast-msg');
+    toast.textContent = text;
+    toast.classList.remove('hidden');
+    toast.style.opacity = '1';
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.classList.add('hidden'), 300);
+    }, 1150);
+}
+
+function registerNearMiss(hitX, hitZ) {
     nearMissCount++;
     nearMissCombo = Math.min(5, nearMissCombo + 1);
     comboTimer = 3.5;
     const bonus = 100 * nearMissCombo;
     score += bonus;
     sfx.playNearMiss(nearMissCombo);
-    spawnSparks(x, 1.0, z, 10, 0x38bdf8);
-    showToast(`🔥 RASPÃO ${nearMissCombo}x! +${bonus} PTS`);
+    spawnSparks(hitX, 1.0, hitZ, 12, 0xfacc15);
+    showToast(`🔥 +${bonus} RASPÃO! (${nearMissCombo}x)`);
 }
 
 function applyDamage(amount, reason, hitX, hitZ) {
     if (invulnTimer > 0) return;
 
-    busIntegrity = Math.max(0, busIntegrity - amount);
     invulnTimer = 0.85;
     screenShakeTimer = 0.35;
     nearMissCombo = 1;
     comboTimer = 0;
 
-    // Reduz ligeiramente a velocidade no impacto
     gameSpeed = Math.max(MIN_SPEED, gameSpeed * 0.72);
     spawnSparks(hitX, 1.1, hitZ, 26, 0xf97316);
 
-    if (busIntegrity <= 0) {
+    if (amount >= 100) {
         triggerGameOver(reason);
     } else {
+        fuelLevel = Math.max(0, fuelLevel - 15);
         sfx.playScrape();
-        showToast(`💥 TOQUE NA CHAPA! (-${amount}% Integridade)`);
+        showToast('💥 TOQUE NA CHAPA! (-15% Combustível)');
+        if (fuelLevel <= 0) {
+            triggerGameOver('⛽ Ficou sem combustível após o toque!');
+        }
     }
 }
 
 // --- CICLO DE INÍCIO E FIM DE JOGO ---
 function startGame() {
-    // Limpar obstáculos, carros e bananas anteriores
     obstacles.forEach(o => scene.remove(o.mesh));
     trafficCars.forEach(c => scene.remove(c.mesh));
     collectibles.forEach(c => scene.remove(c.mesh));
@@ -1681,7 +1445,8 @@ function startGame() {
     nearMissCount = 0;
     nearMissCombo = 1;
     comboTimer = 0;
-    busIntegrity = 100;
+    fuelLevel = 100;
+    lowFuelWarned = false;
     invulnTimer = 0;
     screenShakeTimer = 0;
     spawnTimer = 0.4;
@@ -1693,61 +1458,99 @@ function startGame() {
     document.getElementById('mobile-controls').classList.remove('hidden');
 
     sfx.startEngine();
-    clock.getDelta(); // Reset delta
 }
 
 function triggerGameOver(reason) {
     isPlaying = false;
+    isAccelerating = false;
+    isBraking = false;
     sfx.playCrash();
 
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('mobile-controls').classList.add('hidden');
     document.getElementById('gameover-screen').classList.remove('hidden');
 
-    const distMeters = Math.floor(distance);
-    const totalScore = Math.floor(score) + bananasCount * 50;
-
     document.getElementById('crash-reason').textContent = reason;
-    document.getElementById('final-distance').textContent = `${distMeters} m`;
-    document.getElementById('final-nearmiss').textContent = `${nearMissCount} 🔥`;
+    document.getElementById('final-distance').textContent = `${Math.floor(distance)} m`;
+    document.getElementById('final-nearmiss').textContent = nearMissCount;
     document.getElementById('final-bananas').textContent = `${bananasCount} 🍌`;
-    document.getElementById('final-score').textContent = `${totalScore} PTS`;
+    document.getElementById('final-score').textContent = `${Math.floor(score)} PTS`;
 }
 
-// --- LOOP PRINCIPAL DE ANIMAÇÃO (60 FPS) ---
+// --- LOOP PRINCIPAL DE ANIMAÇÃO ---
 function animate() {
     requestAnimationFrame(animate);
 
     const dt = Math.min(clock.getDelta(), 0.05);
 
     if (isPlaying) {
-        // Velocidade alvo dinâmica: cruzeiro progressivo + acelerador manual até 250 km/h ou travão
-        const cruiseProgress = Math.min(1, distance / 1300);
-        const naturalCruiseSpeed = BASE_SPEED + cruiseProgress * 46; // Sobe até ~165 km/h sozinho
-
-        let targetSpeed = naturalCruiseSpeed;
+        const cruiseSpeed = Math.min(MAX_SPEED * 0.84, BASE_SPEED + distance * 0.022);
         if (isAccelerating) {
-            targetSpeed = MAX_SPEED; // Empurra até aos 250 km/h!
+            gameSpeed = Math.min(MAX_SPEED, gameSpeed + 46 * dt);
         } else if (isBraking) {
-            targetSpeed = MIN_SPEED;
+            gameSpeed = Math.max(MIN_SPEED, gameSpeed - 65 * dt);
+        } else {
+            gameSpeed += (cruiseSpeed - gameSpeed) * Math.min(1, dt * 1.8);
         }
 
-        const accelRate = isBraking ? 3.2 : (isAccelerating ? 1.65 : 1.1);
-        gameSpeed = THREE.MathUtils.lerp(gameSpeed, targetSpeed, dt * accelRate);
-
         const speedRatio = Math.max(0, (gameSpeed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED));
+        const displayKmh = Math.round(MIN_KMH + speedRatio * (MAX_KMH - MIN_KMH));
         sfx.updateEnginePitch(speedRatio);
 
-        // Acender luzes de travão quando o jogador trava
-        brakeLightMeshes.forEach(bl => {
-            bl.material.emissiveIntensity = isBraking ? 2.5 : 0.25;
+        // Luzes de travão 3D
+        brakeLightMeshes.forEach(mesh => {
+            mesh.material.color.setHex(isBraking ? 0xff1e1e : 0x7a0d0d);
+        });
+
+        // FOV Dinâmico e Vibração da Câmara
+        const targetFov = 58 + speedRatio * 22;
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+        camera.updateProjectionMatrix();
+
+        const highSpeedShake = displayKmh > 165 ? ((displayKmh - 165) / 85) * 0.11 : 0;
+        if (screenShakeTimer > 0) {
+            screenShakeTimer -= dt;
+        }
+        const impactShake = screenShakeTimer > 0 ? screenShakeTimer * 0.65 : 0;
+        const totalShake = highSpeedShake + impactShake;
+
+        if (totalShake > 0.001) {
+            camera.position.x = (Math.random() - 0.5) * totalShake;
+            camera.position.y = 6.4 + (Math.random() - 0.5) * totalShake;
+        } else {
+            camera.position.x += (0 - camera.position.x) * Math.min(1, dt * 10);
+            camera.position.y += (6.4 - camera.position.y) * Math.min(1, dt * 10);
+        }
+
+        // Linhas de vento a alta velocidade
+        speedLines.forEach(line => {
+            line.position.z += gameSpeed * 2.1 * dt;
+            if (line.position.z > 14) {
+                line.position.z = -85 - Math.random() * 20;
+            }
+            line.material.opacity = displayKmh > 125 ? Math.min(0.55, ((displayKmh - 125) / 125) * 0.55) : 0;
         });
 
         const moveStep = gameSpeed * dt;
         distance += moveStep * 0.55;
         score += moveStep * 0.55 * (1 + speedRatio * 1.5);
 
-        // Temporizadores de combo e invulnerabilidade pós-toque
+        // Consumo gradual de combustível (mais rápido a 250 km/h)
+        const fuelDrainRate = 2.8 + speedRatio * 2.4;
+        fuelLevel = Math.max(0, fuelLevel - fuelDrainRate * dt);
+
+        if (fuelLevel <= 25 && !lowFuelWarned) {
+            lowFuelWarned = true;
+            showToast('⛽ RESERVA! Apanha Bananas para abastecer!');
+        } else if (fuelLevel > 30) {
+            lowFuelWarned = false;
+        }
+
+        if (fuelLevel <= 0) {
+            triggerGameOver('⛽ Ficou sem combustível! Apanhe cachos de Bananas para continuar.');
+            return;
+        }
+
         if (comboTimer > 0) {
             comboTimer -= dt;
             if (comboTimer <= 0) nearMissCombo = 1;
@@ -1758,15 +1561,11 @@ function animate() {
         } else {
             busBodyGroup.visible = true;
         }
-        if (screenShakeTimer > 0) screenShakeTimer -= dt;
 
-        // Atualizar HUD, Velocímetro (até 250 km/h) e Barra de Integridade
+        // Atualizar HUD
         document.getElementById('hud-distance').textContent = `${Math.floor(distance)} m`;
-        document.getElementById('hud-score').textContent = Math.floor(score);
-        const displayKmh = Math.round(MIN_KMH + speedRatio * (MAX_KMH - MIN_KMH));
         const speedEl = document.getElementById('hud-speed');
         speedEl.textContent = `${displayKmh} km/h`;
-
         if (displayKmh >= 220) {
             speedEl.className = 'text-lg sm:text-xl font-black text-red-600 animate-pulse';
         } else if (displayKmh >= 170) {
@@ -1774,138 +1573,86 @@ function animate() {
         } else {
             speedEl.className = 'text-lg sm:text-xl font-extrabold text-[#7d1924]';
         }
-
+        document.getElementById('hud-score').textContent = Math.floor(score);
         document.getElementById('hud-bananas').textContent = bananasCount;
 
-        const hpBar = document.getElementById('hud-hp-bar');
-        const hpText = document.getElementById('hud-hp-text');
-        hpBar.style.width = `${busIntegrity}%`;
-        hpText.textContent = `${busIntegrity}%`;
-        if (busIntegrity > 60) {
-            hpBar.className = 'h-full bg-emerald-600 transition-all duration-200';
-        } else if (busIntegrity > 30) {
-            hpBar.className = 'h-full bg-amber-500 transition-all duration-200';
+        const fuelBar = document.getElementById('hud-fuel-bar');
+        const fuelText = document.getElementById('hud-fuel-text');
+        const fuelRounded = Math.ceil(fuelLevel);
+        fuelBar.style.width = `${fuelLevel}%`;
+        fuelText.textContent = `${fuelRounded}%`;
+        if (fuelLevel > 50) {
+            fuelBar.className = 'h-full bg-amber-500 transition-all duration-150';
+        } else if (fuelLevel > 25) {
+            fuelBar.className = 'h-full bg-orange-500 transition-all duration-150';
         } else {
-            hpBar.className = 'h-full bg-red-600 animate-pulse transition-all duration-200';
+            fuelBar.className = 'h-full bg-red-600 animate-pulse transition-all duration-150';
         }
 
         const comboBadge = document.getElementById('combo-badge');
         if (nearMissCombo > 1) {
-            comboBadge.classList.remove('hidden');
             comboBadge.textContent = `${nearMissCombo}x RASPÃO`;
+            comboBadge.classList.remove('hidden');
         } else {
             comboBadge.classList.add('hidden');
         }
 
-        // Direção responsiva para slalom no trânsito a 250 km/h
-        const steerResponsiveness = 11.5 + speedRatio * 7.5;
-        const prevX = busGroup.position.x;
-        busGroup.position.x = THREE.MathUtils.lerp(busGroup.position.x, targetX, dt * steerResponsiveness);
-        const lateralVelocity = (busGroup.position.x - prevX) / dt;
+        // Movimento lateral suave do autocarro
+        const steerSpeed = 10 + speedRatio * 4.5;
+        const diffX = targetX - busGroup.position.x;
+        busGroup.position.x += diffX * Math.min(1, dt * steerSpeed);
 
-        // Inclinação realista da suspensão nas curvas e mergulho ao travar
-        busBodyGroup.rotation.z = THREE.MathUtils.lerp(busBodyGroup.rotation.z, -lateralVelocity * 0.015, dt * 12);
-        busBodyGroup.rotation.y = THREE.MathUtils.lerp(busBodyGroup.rotation.y, -lateralVelocity * 0.01, dt * 12);
-        const targetPitch = isBraking ? -0.025 : (isAccelerating ? 0.015 : 0);
-        busBodyGroup.rotation.x = THREE.MathUtils.lerp(busBodyGroup.rotation.x, targetPitch, dt * 8);
+        busBodyGroup.rotation.z = -diffX * 0.085;
+        busBodyGroup.rotation.y = -diffX * 0.04;
+        busBodyGroup.position.y = Math.sin(distance * 1.8) * 0.035;
 
-        const engineVib = 0.02 + speedRatio * 0.035;
-        busBodyGroup.position.y = Math.sin(distance * 3.5) * engineVib;
-
-        // Rodar as rodas
         wheels.forEach(w => {
-            w.rotation.x -= moveStep * 0.85;
+            w.children[0].rotation.x -= moveStep * 1.4;
+            w.children[1].rotation.x -= moveStep * 1.4;
         });
 
-        // Câmara dinâmica (FOV de 58° até 80° nos 250 km/h + vibração de impacto/alta velocidade)
-        const targetFov = 58 + speedRatio * 22;
-        if (Math.abs(camera.fov - targetFov) > 0.05) {
-            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 4.5);
-            camera.updateProjectionMatrix();
-        }
-
-        const highSpeedShake = Math.max(0, (speedRatio - 0.55) * 0.14);
-        const impactShake = screenShakeTimer > 0 ? 0.45 : 0;
-        const totalShake = highSpeedShake + impactShake;
-        const shakeX = (Math.random() - 0.5) * totalShake;
-        const shakeY = (Math.random() - 0.5) * totalShake;
-
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, busGroup.position.x * 0.65, dt * 7) + shakeX;
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 5.4 - speedRatio * 0.45, dt * 5) + shakeY;
-
-        // Linhas de vento/velocidade
-        const streakOpacity = Math.max(0, (speedRatio - 0.35) * 0.65);
-        speedLines.forEach(sl => {
-            sl.mesh.material.opacity = streakOpacity;
-            sl.mesh.scale.z = 1 + speedRatio * 2.4;
-            sl.mesh.position.z += moveStep * sl.speedMult;
-            if (sl.mesh.position.z > 15) {
-                sl.mesh.position.z = -85 - Math.random() * 30;
-            }
-        });
-
-        // Mover estrada e ambiente em loop infinito
         roadSegments.forEach(seg => {
             seg.position.z += moveStep;
-            if (seg.position.z > 30) {
+            if (seg.position.z > 40) {
                 seg.position.z -= NUM_SEGMENTS * SEGMENT_LENGTH;
             }
         });
 
-        // Spawner dinâmico mais apertado conforme a velocidade aumenta
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
             spawnWave();
-            const minSafeTime = 0.62;
-            spawnTimer = Math.max(minSafeTime, 1.55 - speedRatio * 0.92);
+            spawnTimer = Math.max(0.55, 1.35 - speedRatio * 0.72);
         }
 
-        // Dimensões de colisão do autocarro (z = -4.2 a +4.2)
-        const busFrontZ = -3.95;
-        const busRearZ = 3.65;
-        const busHalfWidth = 1.02;
+        const busFrontZ = -4.0;
+        const busRearZ = 3.9;
+        const busHalfWidth = 1.12;
 
-        // 1. ATUALIZAR TRÂNSITO AI (TÁXIS, CARROS, CARRINHAS COM PISCA E MUDANÇA DE FAIXA)
+        // 1. ATUALIZAR TRÂNSITO DA MADEIRA (CARROS)
         for (let i = trafficCars.length - 1; i >= 0; i--) {
             const car = trafficCars[i];
-            if (car.hitCooldown > 0) car.hitCooldown -= dt;
+            car.mesh.position.z += (gameSpeed - car.speed) * dt;
 
-            // Movimento relativo ao autocarro (carros andam para a frente, mas mais devagar que o Rodoeste)
-            const relativeSpeed = gameSpeed - car.speed;
-            car.mesh.position.z += relativeSpeed * dt;
-
-            // Lógica de sinalização com pisca e mudança de faixa
-            if (car.willSwitch && !car.switchTriggered && car.mesh.position.z > -115 && car.mesh.position.z < -35) {
-                // Verificar se a faixa alvo está livre de outros carros/obstáculos
-                const laneBlocked = trafficCars.some(other =>
-                    other !== car &&
-                    (other.lane === car.targetLane || other.targetLane === car.targetLane) &&
-                    Math.abs(other.mesh.position.z - car.mesh.position.z) < 12
-                ) || obstacles.some(obs =>
-                    obs.lane === car.targetLane && Math.abs(obs.mesh.position.z - car.mesh.position.z) < 12
-                );
-
-                if (!laneBlocked) {
-                    car.switchTriggered = true;
-                    car.switchTimer = 0.75; // 0.75s de pisca antes/durante a manobra
-                }
+            if (!car.weaveTriggered && car.lane !== car.targetLane && car.mesh.position.z > car.weaveTriggerZ) {
+                car.weaveTriggered = true;
             }
 
-            if (car.switchTriggered) {
-                car.switchTimer -= dt;
-                // Piscar o indicador âmbar correspondente
-                const blinkOn = Math.floor(performance.now() / 110) % 2 === 0;
+            if (car.weaveTriggered) {
+                car.blinkerTimer += dt * 10;
+                const blinkOn = Math.floor(car.blinkerTimer) % 2 === 0;
                 if (car.targetLane < car.lane) {
-                    car.leftBlinkerMat.color.setHex(blinkOn ? 0xf59e0b : 0x451a03);
-                } else {
-                    car.rightBlinkerMat.color.setHex(blinkOn ? 0xf59e0b : 0x451a03);
+                    car.leftBlinkerMat.color.setHex(blinkOn ? 0xff9900 : 0x451a03);
+                } else if (car.targetLane > car.lane) {
+                    car.rightBlinkerMat.color.setHex(blinkOn ? 0xff9900 : 0x451a03);
                 }
 
-                if (car.switchTimer <= 0.35) {
-                    const destX = LANES[car.targetLane];
-                    car.mesh.position.x = THREE.MathUtils.lerp(car.mesh.position.x, destX, dt * 4.5);
-                    if (Math.abs(car.mesh.position.x - destX) < 0.12) {
+                if (car.blinkerTimer > 3.5) {
+                    const carTargetX = LANES[car.targetLane];
+                    car.mesh.position.x += (carTargetX - car.mesh.position.x) * Math.min(1, dt * 4.2);
+                    car.mesh.rotation.y = (carTargetX - car.mesh.position.x) * -0.08;
+                    if (Math.abs(carTargetX - car.mesh.position.x) < 0.08) {
                         car.lane = car.targetLane;
+                        car.mesh.rotation.y = 0;
                     }
                 }
             }
@@ -1914,60 +1661,92 @@ function animate() {
             const carX = car.mesh.position.x;
             const dx = Math.abs(carX - busGroup.position.x);
 
+            // Verificar se o carro de trânsito bate contra algum obstáculo na estrada!
+            for (let j = obstacles.length - 1; j >= 0; j--) {
+                const obs = obstacles[j];
+                const obsX = obs.mesh.position.x;
+                const obsZ = obs.mesh.position.z;
+                if (Math.abs(carX - obsX) < 1.35 && Math.abs(carZ - obsZ) < (car.halfDepth + obs.halfDepth)) {
+                    spawnSparks((carX + obsX) / 2, 0.9, obsZ, 18, 0xfbbf24);
+                    car.speed = Math.max(8, car.speed * 0.55);
+                    scene.remove(obs.mesh);
+                    obstacles.splice(j, 1);
+                }
+            }
+
             // Verificar Raspão (Near-Miss) ao passar muito perto acima de 130 km/h
             if (!car.nearMissed && displayKmh >= 130 && carZ > 0 && carZ < 4.5 && dx >= (busHalfWidth + 0.85) && dx < (busHalfWidth + 1.65)) {
                 car.nearMissed = true;
                 registerNearMiss((carX + busGroup.position.x) / 2, carZ);
             }
 
-            // Verificar colisão com carro de trânsito
-            const zOverlap = (carZ + car.halfDepth > busFrontZ) && (carZ - car.halfDepth < busRearZ);
-            const xOverlap = dx < (busHalfWidth + 0.82);
+            // Colisão com o autocarro
+            if (carZ + car.halfDepth > busFrontZ && carZ - car.halfDepth < busRearZ && dx < (busHalfWidth + car.halfWidth)) {
+                const relativeSpeed = Math.max(0, gameSpeed - car.speed);
+                const hitX = (carX + busGroup.position.x) / 2;
 
-            if (zOverlap && xOverlap && car.hitCooldown <= 0) {
-                car.hitCooldown = 1.0;
-                // Empurrar o carro ligeiramente para a frente no toque
-                car.speed = Math.max(car.speed, gameSpeed * 0.85);
-                const impactDamage = displayKmh > 205 ? 100 : (displayKmh > 150 ? 55 : 35);
-                applyDamage(impactDamage, car.label, (carX + busGroup.position.x) / 2, carZ);
-                if (!isPlaying) break;
+                if (dx > busHalfWidth + 0.32 && relativeSpeed < 65) {
+                    scene.remove(car.mesh);
+                    trafficCars.splice(i, 1);
+                    applyDamage(35, 'Toque lateral com o trânsito!', hitX, carZ);
+                    continue;
+                } else {
+                    const labels = {
+                        taxi_madeira: '💥 Bateu num Táxi da Madeira a alta velocidade!',
+                        rent_a_car: '💥 Colidiu com um Rent-a-Car na via rápida!',
+                        carrinha_turismo: '💥 Bateu numa Carrinha de Turismo!',
+                        desportivo: '💥 Choque violento com um carro desportivo!'
+                    };
+                    applyDamage(100, labels[car.type] || '💥 Acidente de trânsito!', hitX, carZ);
+                    return;
+                }
             }
 
-            if (carZ > 26 || carZ < -240) {
+            if (carZ > 26 || carZ < -220) {
                 scene.remove(car.mesh);
                 trafficCars.splice(i, 1);
             }
         }
 
-        // 2. ATUALIZAR OBSTÁCULOS FIXOS / LENTOS DA MADEIRA (VACAS, PEDRAS, CESTOS, TURISTAS)
+        // 2. ATUALIZAR OBSTÁCULOS DA MADEIRA
         for (let i = obstacles.length - 1; i >= 0; i--) {
             const obs = obstacles[i];
             obs.mesh.position.z += moveStep;
 
-            if (obs.type === 'cesto') {
-                obs.mesh.rotation.y = Math.sin(distance * 0.4 + i) * 0.15;
+            if (obs.startled) {
+                const fleeDir = obs.lane <= 1 ? -1 : 1;
+                obs.mesh.position.x += fleeDir * dt * 9;
+                obs.mesh.position.y = Math.abs(Math.sin(obs.mesh.position.z * 2)) * 0.5;
+            } else if (obs.type === 'cesto') {
+                obs.mesh.position.z += dt * 4;
             }
 
             const obsZ = obs.mesh.position.z;
             const obsX = obs.mesh.position.x;
             const dx = Math.abs(obsX - busGroup.position.x);
 
-            // Verificar Raspão (Near-Miss) nos obstáculos da Madeira
-            if (!obs.nearMissed && displayKmh >= 130 && obsZ > 0 && obsZ < 4.5 && dx >= (busHalfWidth + 0.78) && dx < (busHalfWidth + 1.55)) {
+            if (!obs.nearMissed && !obs.startled && displayKmh >= 130 && obsZ > 0 && obsZ < 4.5 && dx >= (busHalfWidth + 0.65) && dx < (busHalfWidth + 1.5)) {
                 obs.nearMissed = true;
                 registerNearMiss((obsX + busGroup.position.x) / 2, obsZ);
             }
 
-            const zOverlap = (obsZ + obs.halfDepth > busFrontZ) && (obsZ - obs.halfDepth < busRearZ);
-            const xOverlap = dx < (busHalfWidth + 0.72);
-
-            if (zOverlap && xOverlap) {
-                // Pedras e vacas causam dano pesado; cestos e turistas causam 50%
-                const dmg = (obs.type === 'pedra' || obs.type === 'vaca' || displayKmh > 195) ? 100 : 50;
-                applyDamage(dmg, obs.label, obsX, obsZ);
+            if (obsZ + obs.halfDepth > busFrontZ && obsZ - obs.halfDepth < busRearZ && dx < (busHalfWidth + 0.62)) {
+                const hitX = (obsX + busGroup.position.x) / 2;
                 scene.remove(obs.mesh);
                 obstacles.splice(i, 1);
-                if (!isPlaying) break;
+
+                if (obs.type === 'cesto' || obs.type === 'turista') {
+                    const msg = obs.type === 'cesto'
+                        ? '🧺 Atropelou um Carrinho de Cesto do Monte!'
+                        : '📸 Bateu num turista distraído!';
+                    applyDamage(35, msg, hitX, obsZ);
+                } else {
+                    const msg = obs.type === 'vaca'
+                        ? '🐄 Bateu numa Vaca do Paul da Serra!'
+                        : '🪨 Embateu numa derrocada de pedras!';
+                    applyDamage(100, msg, hitX, obsZ);
+                    return;
+                }
                 continue;
             }
 
@@ -1977,7 +1756,7 @@ function animate() {
             }
         }
 
-        // 3. ATUALIZAR BANANAS DA MADEIRA (PONTOS + REPARAÇÃO DE CHAPA)
+        // 3. ATUALIZAR BANANAS DA MADEIRA (PONTOS + REABASTECER COMBUSTÍVEL)
         for (let i = collectibles.length - 1; i >= 0; i--) {
             const item = collectibles[i];
             item.mesh.position.z += moveStep;
@@ -1991,10 +1770,10 @@ function animate() {
                 item.collected = true;
                 bananasCount++;
                 score += 75 * nearMissCombo;
-                const healed = Math.min(100 - busIntegrity, 15);
-                busIntegrity += healed;
+                const refueled = Math.min(100 - fuelLevel, 24);
+                fuelLevel += refueled;
                 sfx.playBanana();
-                showToast(healed > 0 ? `🍌 +1 Cacho! (+${healed}% Chapa)` : '🍌 +1 Cacho de Bananas!');
+                showToast(refueled > 0 ? `🍌 +1 Cacho! (+${Math.round(refueled)}% Combustível)` : '🍌 +1 Cacho! (Tanque Cheio)');
                 scene.remove(item.mesh);
                 collectibles.splice(i, 1);
                 continue;
@@ -2006,26 +1785,21 @@ function animate() {
             }
         }
     } else {
-        // Animação suave no menu inicial / ecrã de fim de jogo
-        const t = performance.now() * 0.0012;
-        busBodyGroup.position.y = Math.sin(t * 2) * 0.03;
-        busBodyGroup.rotation.z = Math.sin(t) * 0.015;
-        camera.position.x = Math.sin(t * 0.6) * 2.4;
-        camera.position.y = 5.2 + Math.cos(t * 0.8) * 0.25;
-        camera.lookAt(0, 2.0, -12);
+        const time = clock.getElapsedTime();
+        busGroup.position.x = Math.sin(time * 0.8) * 1.5;
+        busBodyGroup.position.y = Math.sin(time * 6) * 0.03;
     }
 
-    // 4. ATUALIZAR PARTÍCULAS DE FAÍSCAS (RASPÃO E COLISÃO)
+    // Atualizar faíscas 3D
     for (let i = sparkParticles.length - 1; i >= 0; i--) {
         const p = sparkParticles[i];
         p.life -= dt;
-        p.vy -= 22 * dt; // Gravidade nas faíscas
+        p.vy -= 22 * dt;
         p.mesh.position.x += p.vx * dt;
         p.mesh.position.y += p.vy * dt;
         p.mesh.position.z += p.vz * dt;
-        p.mesh.scale.setScalar(Math.max(0.01, p.life * 1.6));
-
-        if (p.life <= 0 || p.mesh.position.y < 0) {
+        p.mesh.scale.setScalar(Math.max(0.01, p.life * 2));
+        if (p.life <= 0) {
             scene.remove(p.mesh);
             sparkParticles.splice(i, 1);
         }
@@ -2035,7 +1809,6 @@ function animate() {
 }
 
 function onWindowResize() {
-    if (!camera || !renderer) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
