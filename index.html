@@ -273,8 +273,9 @@ class SoundFX {
 
     updateEnginePitch(speedRatio) {
         if (this.engineOsc && this.ctx) {
-            const targetFreq = 45 + speedRatio * 42;
-            this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.1);
+            // Escala o som do motor diesel até rotações extremas nos 250 km/h
+            const targetFreq = 45 + Math.pow(speedRatio, 1.15) * 95;
+            this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
         }
     }
 
@@ -386,6 +387,7 @@ let busGroup, busBodyGroup, wheels = [];
 let roadSegments = [], envSegments = [], laneLines = [];
 let obstacles = [], collectibles = [];
 let oceanMesh;
+let speedLines = [];
 
 const LANE_WIDTH = 3.2;
 const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
@@ -393,9 +395,11 @@ let currentLane = 1; // 0 = Esquerda (Escarpa), 1 = Centro, 2 = Direita (Mar)
 let targetX = 0;
 
 let isPlaying = false;
-let gameSpeed = 28; // unidades por segundo
-const BASE_SPEED = 28;
-const MAX_SPEED = 68;
+let gameSpeed = 30; // unidades por segundo (~60 km/h)
+const BASE_SPEED = 30;
+const MAX_SPEED = 115; // Corresponde a 250 km/h
+const BASE_KMH = 60;
+const MAX_KMH = 250;
 let distance = 0;
 let bananasCount = 0;
 let spawnTimer = 0;
@@ -438,6 +442,7 @@ function initThree() {
     createSkyBackdrop();
     createRodoesteBus();
     createRoadAndEnvironment();
+    createSpeedLines();
 
     window.addEventListener('resize', onWindowResize);
 }
@@ -484,6 +489,30 @@ function createSkyBackdrop() {
     oceanMesh.rotation.x = -Math.PI / 2;
     oceanMesh.position.set(145, -14, -100);
     scene.add(oceanMesh);
+}
+
+// --- LINHAS DE VELOCIDADE 3D (EFEITO DE VENTO A ALTA VELOCIDADE) ---
+function createSpeedLines() {
+    const streakGeo = new THREE.BoxGeometry(0.04, 0.04, 5.5);
+    const streakMat = new THREE.MeshBasicMaterial({
+        color: 0xfef3c7,
+        transparent: true,
+        opacity: 0.0
+    });
+
+    for (let i = 0; i < 36; i++) {
+        const streak = new THREE.Mesh(streakGeo, streakMat.clone());
+        // Posicionar em torno do túnel de visão sem tapar o centro da estrada
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 5.2 + Math.random() * 6.5;
+        streak.position.set(
+            Math.cos(angle) * radius,
+            1.5 + Math.abs(Math.sin(angle)) * 5.5,
+            -10 - Math.random() * 80
+        );
+        scene.add(streak);
+        speedLines.push({ mesh: streak, speedMult: 1.4 + Math.random() * 0.8 });
+    }
 }
 
 // --- TEXTURAS PROCEDURAIS DO AUTOCARRO RODOESTE ---
@@ -1278,38 +1307,76 @@ function animate() {
     const dt = Math.min(clock.getDelta(), 0.05);
 
     if (isPlaying) {
-        // Aumentar velocidade progressivamente
-        gameSpeed = Math.min(MAX_SPEED, BASE_SPEED + distance * 0.016);
+        // Curva de aceleração emocionante até aos 250 km/h (atingível por volta dos ~1100m)
+        const accelFactor = Math.min(1, distance / 1150);
+        // Curva suave mas progressiva para sentir a subida de velocidade
+        const easedProgress = 1 - Math.pow(1 - accelFactor, 1.45);
+        gameSpeed = BASE_SPEED + easedProgress * (MAX_SPEED - BASE_SPEED);
         const speedRatio = (gameSpeed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED);
         sfx.updateEnginePitch(speedRatio);
 
         const moveStep = gameSpeed * dt;
         distance += moveStep * 0.55;
 
-        // Atualizar HUD
+        // Atualizar HUD e Velocímetro (60 km/h até 250 km/h)
         document.getElementById('hud-distance').textContent = `${Math.floor(distance)} m`;
-        const displayKmh = Math.round(45 + speedRatio * 55);
-        document.getElementById('hud-speed').textContent = `${displayKmh} km/h`;
+        const displayKmh = Math.round(BASE_KMH + speedRatio * (MAX_KMH - BASE_KMH));
+        const speedEl = document.getElementById('hud-speed');
+        speedEl.textContent = `${displayKmh} km/h`;
+
+        // Mudança visual de cor no velocímetro a altas velocidades (180+ km/h)
+        if (displayKmh >= 220) {
+            speedEl.className = 'text-lg sm:text-xl font-black text-red-600 animate-pulse';
+        } else if (displayKmh >= 170) {
+            speedEl.className = 'text-lg sm:text-xl font-extrabold text-orange-600';
+        } else {
+            speedEl.className = 'text-lg sm:text-xl font-extrabold text-[#7d1924]';
+        }
+
         document.getElementById('hud-bananas').textContent = bananasCount;
 
-        // Movimento lateral suave do autocarro + inclinação da carroçaria (body roll)
+        // Direção mais ágil a altas velocidades para permitir desvios justos aos 250 km/h
+        const steerResponsiveness = 11 + speedRatio * 7.5;
         const prevX = busGroup.position.x;
-        busGroup.position.x = THREE.MathUtils.lerp(busGroup.position.x, targetX, dt * 11);
+        busGroup.position.x = THREE.MathUtils.lerp(busGroup.position.x, targetX, dt * steerResponsiveness);
         const lateralVelocity = (busGroup.position.x - prevX) / dt;
 
         // Inclinação realista da suspensão nas curvas
-        busBodyGroup.rotation.z = THREE.MathUtils.lerp(busBodyGroup.rotation.z, -lateralVelocity * 0.018, dt * 10);
-        busBodyGroup.rotation.y = THREE.MathUtils.lerp(busBodyGroup.rotation.y, -lateralVelocity * 0.012, dt * 10);
-        // Ligeira trepidação do motor diesel
-        busBodyGroup.position.y = Math.sin(distance * 3.5) * 0.025;
+        busBodyGroup.rotation.z = THREE.MathUtils.lerp(busBodyGroup.rotation.z, -lateralVelocity * 0.015, dt * 12);
+        busBodyGroup.rotation.y = THREE.MathUtils.lerp(busBodyGroup.rotation.y, -lateralVelocity * 0.01, dt * 12);
+        // Ligeira trepidação do motor diesel (intensifica com a velocidade)
+        const engineVib = 0.02 + speedRatio * 0.035;
+        busBodyGroup.position.y = Math.sin(distance * 3.5) * engineVib;
 
         // Rodar as rodas
         wheels.forEach(w => {
             w.rotation.x -= moveStep * 0.85;
         });
 
-        // Câmara acompanha suavemente a faixa do autocarro
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, busGroup.position.x * 0.65, dt * 6);
+        // Efeito dinâmico de câmara (FOV alarga de 58° para 78° + micro-vibração nos 200-250 km/h)
+        const targetFov = 58 + speedRatio * 20;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 4);
+            camera.updateProjectionMatrix();
+        }
+
+        const shakeIntensity = Math.max(0, (speedRatio - 0.55) * 0.14);
+        const shakeX = (Math.random() - 0.5) * shakeIntensity;
+        const shakeY = (Math.random() - 0.5) * shakeIntensity;
+
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, busGroup.position.x * 0.65, dt * 7) + shakeX;
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 5.4 - speedRatio * 0.45, dt * 5) + shakeY;
+
+        // Atualizar linhas de vento/velocidade acima dos 130 km/h
+        const streakOpacity = Math.max(0, (speedRatio - 0.35) * 0.65);
+        speedLines.forEach(sl => {
+            sl.mesh.material.opacity = streakOpacity;
+            sl.mesh.scale.z = 1 + speedRatio * 2.4;
+            sl.mesh.position.z += moveStep * sl.speedMult;
+            if (sl.mesh.position.z > 15) {
+                sl.mesh.position.z = -85 - Math.random() * 30;
+            }
+        });
 
         // Mover estrada e ambiente em loop infinito
         roadSegments.forEach(seg => {
@@ -1319,12 +1386,13 @@ function animate() {
             }
         });
 
-        // Temporizador de criação de obstáculos
+        // Temporizador de criação de obstáculos ajustado para manter tempo de reação justo até aos 250 km/h
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
             spawnWave();
-            // Intervalo diminui ligeiramente à medida que a velocidade sobe
-            spawnTimer = Math.max(0.85, 1.85 - speedRatio * 0.85);
+            // Garante espaçamento mínimo seguro em metros mesmo à velocidade máxima
+            const minSafeTime = 0.72;
+            spawnTimer = Math.max(minSafeTime, 1.80 - speedRatio * 1.05);
         }
 
         // Atualizar e verificar colisões com obstáculos
@@ -1390,8 +1458,12 @@ function animate() {
         // Animação suave no menu inicial (autocarro em ponto morto com vista para o mar)
         const t = performance.now() * 0.002;
         busBodyGroup.position.y = Math.sin(t * 8) * 0.018;
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 58, 0.1);
+        camera.updateProjectionMatrix();
         camera.position.x = Math.sin(t * 0.4) * 1.8;
+        camera.position.y = 5.4;
         camera.lookAt(0, 1.8, -10);
+        speedLines.forEach(sl => { sl.mesh.material.opacity = 0; });
     }
 
     renderer.render(scene, camera);
